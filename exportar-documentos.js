@@ -12,7 +12,7 @@
  function botao(label,fn){const b=n('button',label);b.type='button';b.className='central-btn';b.addEventListener('click',fn);return b;}
  function acoes(...b){const box=n('div');box.className='exportar-acoes';box.append(...b);corpo.append(box);}
  function campo(text,input){const l=n('label',text);l.className='exportar-campo';l.append(input);return l;}
- function criar(){if(dialog)return;dialog=n('dialog');dialog.id='exportarDocumentosDialog';dialog.setAttribute('aria-labelledby','exportarDocumentosTitulo');const header=n('div');header.className='exportar-cabecalho';const h=n('h2','Exportar Documentos');h.id='exportarDocumentosTitulo';header.append(h,botao('Fechar',fechar));corpo=n('div');corpo.className='exportar-corpo';status=n('p');status.id='exportarDocumentosStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');dialog.append(header,corpo,status);document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();fechar();});}
+ function criar(){if(dialog)return;dialog=n('dialog');dialog.id='exportarDocumentosDialog';dialog.setAttribute('aria-labelledby','exportarDocumentosTitulo');const header=n('div');header.className='exportar-cabecalho';const h=n('h2','Exportar Documentos');h.id='exportarDocumentosTitulo';header.append(h,botao('Fechar',fechar));corpo=n('div');corpo.className='exportar-corpo';status=n('p');status.id='exportarDocumentosStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');dialog.append(header,DataEmissao.controle(),corpo,status);document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();fechar();});}
  async function abrir(config){
   fechar();criar();const c={config,nonce:crypto.randomUUID(),etapa:1,tipos:new Set(),formato:'docx',empacotar:false,selecionados:new Set(),alunos:[],cancelado:false,busy:false};ctx=c;dialog.showModal();tela1(c);
  }
@@ -104,7 +104,7 @@
    const frame=n('iframe');frame.className='exportar-worker';frame.title='Gerador de documento';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.src=M().tipos[tipo].pagina+'#exportacao-lote='+c.nonce;
    let terminado=false;const limpar=()=>{removeEventListener('message',receber);clearTimeout(timer);frame.remove();c.abortar=null;};
    const fim=(erro,valor)=>{if(terminado)return;terminado=true;limpar();erro?reject(erro):resolve(valor);};
-   const receber=e=>{const m=e.data;if(e.origin!==location.origin||e.source!==frame.contentWindow||m?.canal!=='srm-exportacao'||m.token!==c.nonce)return;if(!vigente(c)){fim(Error('cancelado'));return;}if(m.acao==='pronto')frame.contentWindow.postMessage({canal:'srm-exportacao',token:c.nonce,acao:'gerar',tipo,formato:c.formato,dados},location.origin);else if(m.acao==='arquivo'&&m.blob instanceof Blob)fim(null,m.blob);else if(m.acao==='erro')fim(Error('geração'));};
+   const receber=e=>{const m=e.data;if(e.origin!==location.origin||e.source!==frame.contentWindow||m?.canal!=='srm-exportacao'||m.token!==c.nonce)return;if(!vigente(c)){fim(Error('cancelado'));return;}if(m.acao==='pronto')frame.contentWindow.postMessage({canal:'srm-exportacao',token:c.nonce,acao:'gerar',tipo,formato:c.formato,dados,dataEmissao:c.dataEmissao},location.origin);else if(m.acao==='arquivo'&&m.blob instanceof Blob)fim(null,m.blob);else if(m.acao==='erro')fim(Error('geração'));};
    const timer=setTimeout(()=>fim(Error('tempo excedido')),60000);c.abortar=()=>fim(Error('cancelado'));addEventListener('message',receber);document.body.append(frame);
   });
  }
@@ -124,7 +124,7 @@
  async function gerar(c){
   if(c.busy||!vigente(c))return;const jobs=c.itens.filter(i=>i.escolha),usados=new Set();if(!jobs.length){mensagem('Nenhum documento escolhido. Confira a lista.');return;}
   for(const item of jobs){const k=item.tipo+'/'+(['pei','historico'].includes(item.tipo)?item.aluno.id:item.escolha);if(usados.has(k)){mensagem('O mesmo documento foi escolhido para mais de um aluno. Confira os homônimos antes de continuar.');return;}usados.add(k);}
-  c.busy=true;corpo.replaceChildren();corpo.append(n('h3','Gerando documentos'),n('p','Aguarde o download. Fechar esta caixa cancela a geração pendente; nenhum documento será alterado.'),botao('Cancelar geração',fechar));const arquivos=[],relatorio=[];let bytes=0;
+  c.dataEmissao=window.DataEmissao?.iso();c.busy=true;corpo.replaceChildren();corpo.append(n('h3','Gerando documentos'),n('p','Aguarde o download. Fechar esta caixa cancela a geração pendente; nenhum documento será alterado.'),botao('Cancelar geração',fechar));const arquivos=[],relatorio=[];let bytes=0;
   try{
 
    for(const item of jobs){if(!vigente(c))return;mensagem('Gerando '+(arquivos.length+relatorio.length+1)+' de '+jobs.length+': '+item.aluno.nome+' — '+M().tipos[item.tipo].nome);

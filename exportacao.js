@@ -276,6 +276,7 @@
       node.replaceWith(fragment);
     });
     if(window.AssinaturasDocumentos)AssinaturasDocumentos.normalizarPei(root);
+    if(window.DataEmissao&&!root.querySelector('[data-srm-sign-data],[data-srm-emissao]')){const p=document.createElement('p');p.dataset.srmEmissao='true';p.textContent='Data de emissão: '+DataEmissao.extenso()+'.';root.append(p);}
     return root.innerHTML;
   }
   window.exportarPei = async function (format) {

@@ -208,6 +208,7 @@
   .freq-assin-field input:focus{outline:none;border-color:var(--primary);}
   .freq-assin-divider{grid-column:1/-1;border:none;border-top:1.5px dashed var(--border-soft);margin:4px 0;}
 </style>
+<link rel="stylesheet" href="data-emissao.css"><script src="data-emissao.js"></script>
 <script src="exportacao.js"></script>
 <script src="alunos-serie.js"></script><script src="filtros-formularios.js"></script><link rel="stylesheet" href="alunos-navegacao.css">
 <script src="checklist-exportacao.js"></script>
@@ -1261,6 +1262,7 @@ async function exportDOCX(s, formato='docx'){
     layout:TableLayoutType.FIXED,
   }));
 
+  children.push(new Paragraph({children:[new TextRun({text:'Data de emissão: '+AssinaturasDocumentos.dataExtenso()+'.',size:22})],spacing:{before:120,after:120}}));
   // Frequência e Assinaturas — sempre exportado
   const fr=s.frequencia||{};
   children.push(new Paragraph({spacing:{before:160,after:60},

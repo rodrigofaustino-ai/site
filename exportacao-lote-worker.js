@@ -8,6 +8,7 @@
  let ocupado=false;
  addEventListener('message',async e=>{
   const m=e.data;if(e.source!==parent||e.origin!==location.origin||m?.canal!=='srm-exportacao'||m.token!==token||m.acao!=='gerar'||ocupado)return;
+  if(window.DataEmissao){try{DataEmissao.definir(m.dataEmissao||'');}catch(error){enviar({acao:'erro',mensagem:'Data de emissão inválida.'});return;}}
   ocupado=true;let arquivo=null;
   window.SRMExportacaoCapturar=(blob,nome)=>{if(!(blob instanceof Blob))throw Error('Arquivo inválido.');arquivo={blob,nome};};
   try{

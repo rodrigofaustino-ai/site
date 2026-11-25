@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  function dataAtual(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>parts.find(p=>p.type===t).value;return v('year')+'-'+v('month')+'-'+v('day');}
- function dataExtenso(){return new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(dataAtual()+'T12:00:00Z'));}
+ function dataExtenso(){if(window.DataEmissao)return DataEmissao.extenso();return new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(dataAtual()+'T12:00:00Z'));}
  function datarHtml(root){for(const p of root.querySelectorAll('[data-srm-sign-data]')){const text=p.textContent,comma=text.lastIndexOf(',');if(comma>=0)p.textContent=text.slice(0,comma+1)+' '+dataExtenso()+'.';}}
  const linha='________________________________';
  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
