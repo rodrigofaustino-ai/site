@@ -13,3 +13,4 @@
 @media(max-width:550px){#screen-home #studentsList .student-item{grid-template-columns:18px 30px minmax(0,1fr) 64px;column-gap:5px;padding:8px;min-height:88px}#screen-home #studentsList .student-avatar{width:30px;height:30px;font-size:12px}#screen-home #studentsList .student-num{width:18px}#screen-home #studentsList .student-actions{width:64px;grid-template-columns:30px 30px}#screen-home #studentsList .student-actions .icon-btn{width:30px;height:32px}}
 
 .alunos-calendario{box-sizing:border-box;text-align:center;text-decoration:none;white-space:normal}
+.filtros-series{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.filtros-series label{display:flex;align-items:center;gap:8px;font-weight:600}.filtros-series select{max-width:100%;font:inherit;padding:8px;border:1px solid #b8cec2;border-radius:6px;background:white;color:#244b3d}@media(max-width:480px){.filtros-series label{flex-wrap:wrap}}

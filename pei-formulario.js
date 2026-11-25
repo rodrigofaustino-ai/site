@@ -447,7 +447,8 @@
   }
   function lista() {
     const q=$('search-input').value.toLocaleLowerCase('pt-BR'),root=$('student-grid');root.replaceChildren();
-    for(const student of alunos.filter(p=>(p.nome+' '+(p.escola||'')).toLocaleLowerCase('pt-BR').includes(q)&&p.peiLista?.existe)){
+    AlunosSerie.montar($('student-grid').parentElement,'filtro-pei-salvos',lista,'todos');$('student-grid').before($('filtro-pei-salvos'));
+    for(const student of AlunosSerie.aplicar(alunos,'filtro-pei-salvos').filter(p=>(p.nome+' '+(p.escola||'')).toLocaleLowerCase('pt-BR').includes(q)&&p.peiLista?.existe)){
       const saved=student.peiLista?.existe,card=el('article');card.className='student-card';card.dataset.alunoId=student.id;card.append(el('h2',student.nome||'Aluno sem nome'),el('p',(student.escola||'Escola não informada')+' · '+(student.turma||'Turma não informada')));
       card.append(el('p',saved?(student.peiLista.data.peiFormulario?'PEI do formulário salvo':'PEI importado salvo'):'Sem PEI atual salvo'));
       const rawDate=student.peiLista?.data?.peiData;const date=rawDate?new Date(rawDate):null;if(date&&!Number.isNaN(date.getTime())){const stamp=el('p','Atualizado em '+date.toLocaleString('pt-BR'));stamp.className='pei-card-date';card.append(stamp);}

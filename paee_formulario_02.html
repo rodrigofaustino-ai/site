@@ -310,6 +310,7 @@
 
 </style>
 <script src="exportacao.js"></script>
+<script src="alunos-serie.js"></script><script src="filtros-formularios.js"></script><link rel="stylesheet" href="alunos-navegacao.css">
 <script src="checklist-exportacao.js"></script>
 <script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="vinculo-aluno.css">
@@ -918,7 +919,7 @@ function renderStudentGrid(){
   const q = (document.getElementById('search-input').value||'').toLowerCase().trim();
   const grid = document.getElementById('student-grid');
   const empty = document.getElementById('empty-state');
-  const list = allStudents.filter(s=>{
+  const list=FiltrosFormularios.filtrar(allStudents,{auth,render:renderStudentGrid}).filter(s=>{
     if(!q) return true;
     const nome=(s.identificacao?.nome||'').toLowerCase();
     const escola=(s.identificacao?.escolaRegular||'').toLowerCase();

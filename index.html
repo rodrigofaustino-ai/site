@@ -1483,13 +1483,14 @@ const PAEE_FORM_URL = 'paee_formulario_02.html';
 
 async function renderPaeeList(){
   const c=$('paeeStudentsList');
+  AlunosSerie.montar(c.parentElement,'filtro-paee',renderPaeeList);c.before($('filtro-paee'));
   c.innerHTML=`<div class="empty-list"><div class="spinner" style="margin:0 auto 8px"></div>Carregando...</div>`;
   try{
     const snap=await alunosRef().get();
     let list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
-    list=filtrarAlunosPorTurno(list);
+    list=AlunosSerie.aplicar(filtrarAlunosPorTurno(list),'filtro-paee');
     list.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
-    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno cadastrado ainda.</div>`;return;}
+    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno neste filtro.</div>`;return;}
     c.innerHTML=list.map((s,i)=>{
       const av=s.photoB64?`<img src="${s.photoB64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`:`<span>${initials(s.nome)}</span>`;
       const num=String(i+1).padStart(2,'0');
@@ -1527,13 +1528,14 @@ const RELATORIO_FORM_URL = 'relatorio_formulario.html';
 
 async function renderRelatorioList(){
   const c=$('relatorioStudentsList');
+  AlunosSerie.montar(c.parentElement,'filtro-relatorio',renderRelatorioList);c.before($('filtro-relatorio'));
   c.innerHTML=`<div class="empty-list"><div class="spinner" style="margin:0 auto 8px"></div>Carregando...</div>`;
   try{
     const snap=await alunosRef().get();
     let list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
-    list=filtrarAlunosPorTurno(list);
+    list=AlunosSerie.aplicar(filtrarAlunosPorTurno(list),'filtro-relatorio');
     list.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
-    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno cadastrado ainda.</div>`;return;}
+    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno neste filtro.</div>`;return;}
     c.innerHTML=list.map((s,i)=>{
       const av=s.photoB64?`<img src="${s.photoB64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`:`<span>${initials(s.nome)}</span>`;
       const num=String(i+1).padStart(2,'0');
@@ -1571,13 +1573,14 @@ const DIAGNOSTICA_FORM_URL = 'diagnostica_formulario.html';
 
 async function renderDiagnosticaList(){
   const c=$('diagnosticaStudentsList');
+  AlunosSerie.montar(c.parentElement,'filtro-diagnostica',renderDiagnosticaList);c.before($('filtro-diagnostica'));
   c.innerHTML=`<div class="empty-list"><div class="spinner" style="margin:0 auto 8px"></div>Carregando...</div>`;
   try{
     const snap=await alunosRef().get();
     let list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
-    list=filtrarAlunosPorTurno(list);
+    list=AlunosSerie.aplicar(filtrarAlunosPorTurno(list),'filtro-diagnostica');
     list.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
-    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno cadastrado ainda.</div>`;return;}
+    if(!list.length){c.innerHTML=`<div class="empty-list"><span class="emoji">🌟</span>Nenhum aluno neste filtro.</div>`;return;}
     c.innerHTML=list.map((s,i)=>{
       const av=s.photoB64?`<img src="${s.photoB64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`:`<span>${initials(s.nome)}</span>`;
       const num=String(i+1).padStart(2,'0');
@@ -2676,6 +2679,7 @@ function openFreqPopover(evt,semanaId,alunoId,dia){
 let arquivoAlunosVersao=0,arquivoAlunosSalvando=false;
 function limparArquivamentoAlunos(){
   arquivoAlunosVersao++;arquivoAlunosSalvando=false;
+  AlunosSerie.limpar();
   if($('alunosSituacao'))$('alunosSituacao').value='ativos';
   if($('alunosSerie'))$('alunosSerie').value='';
   if($('arquivoAlunosStatus'))$('arquivoAlunosStatus').textContent='Arquivar mantém os documentos e o histórico. Use Arquivados para consultar ou reativar um cadastro.';
@@ -3939,15 +3943,16 @@ function renderRecentDates(){
 async function renderPeiList(){
   const lista = document.getElementById('peiListaAlunos');
   if(!lista) return;
+  AlunosSerie.montar(lista.parentElement,'filtro-pei',renderPeiList);lista.before($('filtro-pei'));
   lista.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto 8px"></div>Carregando alunos...</div>`;
   try{
     const snap = await alunosRef().get();
     let alunos = [];
     snap.forEach(d => alunos.push({id:d.id, ...d.data()}));
-    alunos = filtrarAlunosPorTurno(alunos);
+    alunos = AlunosSerie.aplicar(filtrarAlunosPorTurno(alunos),'filtro-pei');
     alunos.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
     if(!alunos.length){
-      lista.innerHTML = `<div class="empty-state"><span class="emoji">📋</span>Nenhum aluno cadastrado.<br>Cadastre alunos na aba Alunos primeiro.</div>`;
+      lista.innerHTML = `<div class="empty-state"><span class="emoji">📋</span>Nenhum aluno neste filtro.</div>`;
       return;
     }
     lista.innerHTML = '';
