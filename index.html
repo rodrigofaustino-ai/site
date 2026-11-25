@@ -511,7 +511,6 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
 <script src="acompanhamento-periodo.js"></script>
 <script src="metas-aluno.js"></script>
 <link rel="stylesheet" href="checklist-documentos.css"><script src="checklist-documentos.js"></script>
-<link rel="stylesheet" href="banco-metas.css"><script src="banco-metas.js"></script>
 <link rel="stylesheet" href="frequencia-interface.css">
 <script src="frequencia-interface.js"></script><script src="aluno-totais.js"></script><script src="registro-ausencia.js"></script><script src="registro-falta.js"></script><link rel="stylesheet" href="aluno-totais.css">
 <script src="resumo-frequencia.js"></script>
@@ -644,12 +643,10 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
       <button class="tab-btn" id="tabBtnEstatisticas" onclick="switchTab('estatisticas')">📈 Estatísticas</button>
       <button class="tab-btn" id="tabBtnModelos" onclick="switchTab('modelos')">📁 Doc. Modelos</button>
       <button class="tab-btn" id="btnExportarDocumentos" aria-haspopup="dialog" aria-controls="exportarDocumentosDialog" onclick="abrirExportacaoDocumentos()">📤 Exportar Documentos</button>
-      <button class="tab-btn" id="tabBtnBancometas" onclick="switchTab('bancometas')">🎯 Banco de Metas</button>
       <button class="tab-btn" id="tabBtnChecklist" onclick="switchTab('checklist')">✓ Check-list</button>
       <button class="tab-btn" id="tabBtnManual" onclick="switchTab('manual')">📖 Manual e dúvidas</button>
     </nav>
 
-    <div class="tab-panel" id="tabBancometas"><section id="bancoMetas" class="card"></section></div>
     <div class="tab-panel" id="tabChecklist"><section id="checklistDocumentos" class="card"></section></div>
     <div class="tab-panel" id="tabManual"><section id="manualUso" class="manual-uso" aria-label="Manual de uso e Perguntas frequentes"></section></div>
     <div class="tab-panel" id="tabModelos"><section class="card"><div class="section-head">📁 Doc. Modelos</div><p class="modelos-intro">Modelos compartilhados de relatórios, termos e outros documentos. Cadastre um arquivo para a equipe baixar e preencher.</p><button type="button" id="modelosPreencherOnline" onclick="TermosOnline.abrir()">Preencher documentos online</button><form id="modelosForm"><label>Título do modelo<input id="modeloTitulo" maxlength="120" required placeholder="Ex.: Termo de desistência"></label><label>Descrição (opcional)<textarea id="modeloDescricao" maxlength="1000" placeholder="Informe quando e como utilizar o modelo."></textarea></label><label>Arquivo DOCX ou PDF — até 10 MB<input id="modeloArquivo" type="file" accept=".docx,.pdf" required></label><button type="submit">Enviar modelo</button><button type="button" id="modeloCancelarPendente" hidden>Descartar envio pendente</button></form><div class="modelos-filtros"><label>Buscar modelos<input id="modelosBusca" type="search" placeholder="Título, descrição ou autor"></label><button type="button" id="modelosAtualizar">Atualizar lista</button></div><p id="modelosStatus" role="status" aria-live="polite"></p><div id="modelosLista"></div></section></div>
@@ -1411,14 +1408,13 @@ function abrirEstatisticas(){
   window.Estatisticas.ativar({uid,turno,db,vigente:()=>professorUid===uid&&auth.currentUser?.uid===uid&&turnoAtual===turno});
 }
 function switchTab(name){
-  ['alunos','grade','frequencia','paee','pei','relatorio','diagnostica','planner','notas','planos','recursos','estatisticas','modelos','bancometas','checklist','manual'].forEach(t=>{
+  ['alunos','grade','frequencia','paee','pei','relatorio','diagnostica','planner','notas','planos','recursos','estatisticas','modelos','checklist','manual'].forEach(t=>{
     const botao=$('tabBtn'+t.charAt(0).toUpperCase()+t.slice(1));
     botao.classList.toggle('active',t===name);
     if(t===name)botao.setAttribute('aria-current','true');else botao.removeAttribute('aria-current');
     $('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===name);
   });
   if(name==='checklist') window.ChecklistDocumentos.ativar({db,auth,uid:professorUid});
-  if(name==='bancometas') window.BancoMetas.ativar({db,auth,uid:professorUid});
   if(name==='modelos') window.DocumentosModelos.activate();
   if(name==='estatisticas') abrirEstatisticas();
   if(name==='planos') window.PlanosAula.activate();
