@@ -1,4 +1,4 @@
-/* Coordenador de exportação: leitura dos documentos salvos; nunca salva ou vincula. */
+/* Coordenador de exportação: leitura dos documentos; registra somente o check-list após solicitar download. */
 (() => {
  'use strict';
  const M=()=>window.ExportacaoLoteModelo,n=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
@@ -114,7 +114,7 @@
   corpo.append(n('h3',arquivos.length===1?'Documento pronto':'Documentos prontos para baixar'),n('p',arquivos.length===1?'O arquivo já está no formato escolhido, sem ZIP. O download será solicitado automaticamente; se necessário, clique em Baixar novamente. Confira a pasta Downloads do computador.':'Os arquivos já estão no formato escolhido. Não é necessário abrir ou extrair ZIP. Clique em Baixar próximo documento e repita até terminar. Confira os arquivos na pasta Downloads do computador.'));
   const area=n('section');area.id='exportarArquivosProntos';area.setAttribute('aria-label','Documentos individuais');const principal=botao('Baixar próximo documento',()=>{const i=arquivos.findIndex((_,i)=>!baixados.has(i));if(i>=0)baixar(i);});principal.classList.add('exportar-baixar-proximo');corpo.append(principal,area);
   function atualizar(){const proximo=arquivos.findIndex((_,i)=>!baixados.has(i));principal.disabled=proximo<0;principal.textContent=proximo<0?'Downloads solicitados para todos os documentos':'Baixar próximo documento ('+(baixados.size+1)+' de '+arquivos.length+')';botoes.forEach((b,i)=>{b.textContent=baixados.has(i)?'Baixar novamente':'Baixar';b.setAttribute('aria-label',(baixados.has(i)?'Baixar novamente ':'Baixar ')+arquivos[i].rotulo);});mensagem(baixados.size+' de '+arquivos.length+' download(s) solicitado(s). O navegador não informa se você concluiu o salvamento. Confira a pasta Downloads.'+(avisos.length?' Há itens não incluídos; veja a lista abaixo.':''));}
-  function baixar(i){if(!vigente(c))return;download(arquivos[i].blob,arquivos[i].nomeIndividual);baixados.add(i);atualizar();}
+  function baixar(i){if(!vigente(c))return;download(arquivos[i].blob,arquivos[i].nomeIndividual);baixados.add(i);atualizar();registrarChecklist(c,[arquivos[i]]);}
   arquivos.forEach((arquivo,i)=>{const item=n('div');item.className='exportar-arquivo-pronto';const info=n('div');info.append(n('strong',arquivo.rotulo),n('small',c.formato.toUpperCase()));const b=botao('Baixar',()=>baixar(i));botoes.push(b);item.append(info,b);area.append(item);});
   if(avisos.length){const box=n('details');box.className='exportar-avisos';box.open=true;box.append(n('summary','Itens não incluídos ('+avisos.length+')'));const lista=n('ul');avisos.forEach(text=>lista.append(n('li',text)));box.append(lista);corpo.append(box);}
   acoes(botao('Nova seleção',()=>tela1(c)));atualizar();
@@ -138,15 +138,21 @@
       const doc=await ref.get({source:'server'});if(!vigente(c))return;if(!doc.exists||doc.metadata?.fromCache)throw Error('não encontrado');dados=doc.data();
       if(item.tipo!=='pei'&&(c.auth.currentUser?.uid!==c.uidDocumentos||dados.professorUid!==c.uidDocumentos||!M().compativel(dados,{...item.aluno,nome:aluno.data().nome||''},item.legado)))throw Error('vínculo mudou');
      }
-     const blob=await renderizar(c,item.tipo,dados);if(!vigente(c))return;if(bytes+blob.size>150*1024*1024)throw Error('limite do pacote');bytes+=blob.size;arquivos.push({nome:String(c.alunos.findIndex(a=>a.id===item.aluno.id)+1).padStart(3,'0')+'_'+M().seguro(item.aluno.nome)+'_'+M().seguro(item.aluno.id)+'/'+M().seguro(M().tipos[item.tipo].nome)+'.'+c.formato,nomeIndividual:M().seguro(M().tipos[item.tipo].nome)+'_'+M().seguro(item.aluno.nome)+'_'+String(c.alunos.findIndex(a=>a.id===item.aluno.id)+1).padStart(3,'0')+'.'+c.formato,rotulo:M().tipos[item.tipo].nome+' — '+item.aluno.nome,blob});
+     const blob=await renderizar(c,item.tipo,dados);if(!vigente(c))return;if(bytes+blob.size>150*1024*1024)throw Error('limite do pacote');bytes+=blob.size;arquivos.push({alunoId:item.aluno.id,tipo:item.tipo,nome:String(c.alunos.findIndex(a=>a.id===item.aluno.id)+1).padStart(3,'0')+'_'+M().seguro(item.aluno.nome)+'_'+M().seguro(item.aluno.id)+'/'+M().seguro(M().tipos[item.tipo].nome)+'.'+c.formato,nomeIndividual:M().seguro(M().tipos[item.tipo].nome)+'_'+M().seguro(item.aluno.nome)+'_'+String(c.alunos.findIndex(a=>a.id===item.aluno.id)+1).padStart(3,'0')+'.'+c.formato,rotulo:M().tipos[item.tipo].nome+' — '+item.aluno.nome,blob});
     }catch(_){if(!vigente(c))return;relatorio.push(item.aluno.nome+' — '+M().tipos[item.tipo].nome+(item.tipo==='historico'?': não gerado; não foi possível confirmar o histórico do ano vigente. Confira a conexão e as faltas informadas na ficha e tente novamente.':': não gerado; confira acesso, vínculo e conteúdo no formulário.'));}
    }
    if(!vigente(c))return;if(!arquivos.length){mensagem('Nenhum arquivo pôde ser gerado.\n'+relatorio.join('\n'));c.busy=false;acoes(botao('Voltar à conferência',()=>telaConferencia(c)));return;}
    const omitidos=c.itens.filter(i=>!i.escolha).map(i=>i.aluno.nome+' — '+M().tipos[i.tipo].nome+': '+(i.candidatos.length?'não selecionado/confirmado':'não encontrado'));
    if(!c.empacotar){c.busy=false;individuais(c,arquivos,[...relatorio,...omitidos]);return;}
    mensagem('Preparando o ZIP…');const Zip=await carregarZip(),zip=new Zip();for(const a of arquivos)zip.file(a.nome,a.blob);zip.file('RELATORIO_DA_EXPORTACAO.txt','Exportação de documentos salvos — '+new Date().toLocaleString('pt-BR')+'\nArquivos gerados: '+arquivos.length+'\n\n'+[...relatorio,...omitidos].join('\n'));const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'}),nome='Documentos_SRM_'+new Date().toLocaleDateString('sv-SE')+'.zip';
-   if(!vigente(c))return;const solicitarDownload=()=>{if(!vigente(c))return;const url=URL.createObjectURL(blob),a=n('a');a.href=url;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);};solicitarDownload();mensagem('Download solicitado: '+arquivos.length+' arquivo(s). Confira a pasta Downloads.\n'+(relatorio.length||omitidos.length?'Há itens não incluídos; consulte o relatório dentro do ZIP.':'Todos os documentos escolhidos foram gerados.'));c.busy=false;acoes(botao('Baixar novamente',solicitarDownload),botao('Nova seleção',()=>tela1(c)));
+   if(!vigente(c))return;const solicitarDownload=()=>{if(!vigente(c))return;const url=URL.createObjectURL(blob),a=n('a');a.href=url;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);registrarChecklist(c,arquivos);};solicitarDownload();mensagem('Download solicitado: '+arquivos.length+' arquivo(s). Confira a pasta Downloads.\n'+(relatorio.length||omitidos.length?'Há itens não incluídos; consulte o relatório dentro do ZIP.':'Todos os documentos escolhidos foram gerados.'));c.busy=false;acoes(botao('Baixar novamente',solicitarDownload),botao('Nova seleção',()=>tela1(c)));
   }catch(_){if(vigente(c)){c.busy=false;mensagem('Não foi possível preparar o pacote. Nenhum dado foi alterado.');acoes(botao('Voltar à conferência',()=>telaConferencia(c)));}}
+ }
+
+ async function registrarChecklist(c,arquivos){
+  const jobs=arquivos.filter(a=>['paee','diagnostica','relatorio'].includes(a.tipo));
+  const results=await Promise.allSettled(jobs.map(a=>ChecklistDocumentos.registrar({db:c.config.db,auth:c.config.auth,uid:c.config.uid,alunoId:a.alunoId,tipo:a.tipo,origem:'exportacao',vigente:()=>vigente(c)})));
+  if(vigente(c)&&results.some(r=>r.status==='rejected'))mensagem(status.textContent+' Algumas marcações do Check-list não foram confirmadas. Confira a aba e marque manualmente se necessário.');
  }
  window.ExportarDocumentos=Object.freeze({abrir,fechar});
 })();

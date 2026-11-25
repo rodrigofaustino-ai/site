@@ -209,6 +209,7 @@
   .freq-assin-divider{grid-column:1/-1;border:none;border-top:1.5px dashed var(--border-soft);margin:4px 0;}
 </style>
 <script src="exportacao.js"></script>
+<script src="checklist-exportacao.js"></script>
 <script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="questionario-familia.css">
 <script src="questionario-familia-modelo.js"></script>
@@ -1004,6 +1005,8 @@ document.getElementById('form-sections').addEventListener('change',e=>{
 
 /* ========================= DOCX EXPORT ========================= */
 async function exportDOCX(s, formato='docx'){
+  const checklistUser=auth?.currentUser,checklistAluno=s.alunoId;
+
   let adicionaisParaExportar;try{adicionaisParaExportar=AssinaturasAdicionais.grupos(s.assinaturasAdicionais);}catch(error){if(window.SRMExportacaoWorker)throw error;showToast(error.message);return;}
   const {
     Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
@@ -1317,7 +1320,8 @@ async function exportDOCX(s, formato='docx'){
   return Packer.toBlob(doc).then(async blob=>{
     const nome=(s.identificacao.nome||'Diagnostica').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_');
     await SRMExport.fromDocx(blob, formato, `Diagnostica_SRM_${nome}`,{logoPrimeiraPagina:true,imagensAssinaturas:Object.values(s.assinaturasImagens||{}),...(adicionaisParaExportar.length?{assinaturasHtml:AssinaturasDocumentos.html(adicionaisParaExportar)}:{})});
-    showToast(formato.toUpperCase()+' gerado com sucesso.');
+    const checklistOk=await ChecklistExportacao.registrar({tipo:'diagnostica',alunoId:checklistAluno,user:checklistUser,vigente:()=>auth?.currentUser===checklistUser});
+    showToast(formato.toUpperCase()+' gerado com sucesso.'+(checklistOk?'':' Check-list não atualizado: marque manualmente na aba do Diário.'));
   }).catch(err=>{
     if(window.SRMExportacaoWorker)throw err;
     console.error(err);

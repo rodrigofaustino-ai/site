@@ -2874,3 +2874,14 @@ window.ManualUsoConteudo = {
     }
   ]
 };
+
+// Organização dos documentos: não altera os modelos nem os arquivos exportados.
+window.ManualUsoConteudo.capitulos.push({
+ id:'checklist-documentos',titulo:'Check-list: organizar documentos concluídos',grupo:'Documentos e formulários',
+ resumo:'Acompanhe PAEE, Diagnóstica, Relatório final e SERE em uma lista particular com seus alunos ativos.',
+ antes:['Salve o aluno no Diário. As exportações anteriores à criação do Check-list não são recuperadas automaticamente.'],
+ passos:['Abra a aba Check-list, antes de Manual e dúvidas.','Escolha Últimos 7 dias, Últimos 15 dias ou Últimos 30 dias. Hoje faz parte do período.','Localize o aluno pela busca. Cada coluna representa um documento.','Ao exportar PAEE, Diagnóstica ou Relatório final pelo formulário ou pelo assistente Exportar Documentos, o site tenta registrar a marcação. Confira a pasta Downloads; o navegador não confirma o salvamento no computador.','Clique no quadradinho para marcar ou desmarcar manualmente e aguarde Marcação salva. SERE é manual: o site não consulta o sistema estadual.','Depois de exportar em outra aba, clique em Atualizar lista para consultar as marcações novas.'],
+ confira:['Veja a data e a origem Manual ou Exportação abaixo de cada quadradinho.','Uma marcação anterior ao período aparece sem tique e com Fora do período; ela não foi apagada.','Uma nova exportação volta a marcar o documento, mesmo se você o desmarcou antes.'],
+ cuidados:['Se uma marcação não for confirmada, atualize a lista. O arquivo exportado continua independente do Check-list.','A marcação organiza sua rotina; não avalia o preenchimento do documento nem confirma envio ao SERE.']
+});
+window.ManualUsoConteudo.perguntas.push({id:'duvida-checklist-periodo',categoria:'Documentos e exportação',capitulo:'checklist-documentos',pergunta:'Por que um documento que marquei aparece sem tique?',resposta:'Confira o período. A marcação só aparece ticada quando sua última marcação está dentro dos últimos 7, 15 ou 30 dias, incluindo hoje. O detalhe Fora do período informa uma marcação anterior. Você também pode marcar e desmarcar manualmente.'});

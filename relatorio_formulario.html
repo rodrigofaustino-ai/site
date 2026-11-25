@@ -261,6 +261,7 @@
 </style>
 <script src="assinaturas-documentos.js"></script>
 <script src="exportacao.js"></script>
+<script src="checklist-exportacao.js"></script>
 <script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="vinculo-aluno.css">
 <script src="firebase-producao.js"></script>
@@ -1024,6 +1025,8 @@ function bindNavScroll(){
 
 /* ========================= DOCX EXPORT ========================= */
 async function exportDOCX(s, formato='docx'){
+  const checklistUser=auth?.currentUser,checklistAluno=s.alunoId;
+
   let assinantes;try{assinantes=RelatorioAssinaturas.grupos(s);}catch(error){if(window.SRMExportacaoWorker)throw error;showToast(error.message);return;}
   const {
     Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell,
@@ -1227,7 +1230,8 @@ async function exportDOCX(s, formato='docx'){
     const nome=(s.identificacao.nome||'Relatório')
       .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_');
     await SRMExport.fromDocx(blob, formato, `Relatorio_SRM_${nome}`,{logoPrimeiraPagina:true,assinaturasHtml:AssinaturasDocumentos.html(assinantes),assinaturasLocalData:localStr});
-    showToast(formato.toUpperCase()+' gerado com sucesso.');
+    const checklistOk=await ChecklistExportacao.registrar({tipo:'relatorio',alunoId:checklistAluno,user:checklistUser,vigente:()=>auth?.currentUser===checklistUser});
+    showToast(formato.toUpperCase()+' gerado com sucesso.'+(checklistOk?'':' Check-list não atualizado: marque manualmente na aba do Diário.'));
   }).catch(err=>{
     if(window.SRMExportacaoWorker)throw err;
     console.error(err);
