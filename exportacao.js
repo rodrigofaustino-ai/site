@@ -280,6 +280,7 @@
     return root.innerHTML;
   }
   window.exportarPei = async function (format) {
+    if(!await DataEmissao.solicitar())return;
     const root = document.getElementById('peiConteudo');
     const name = (document.getElementById('peiNomeAluno').textContent || 'PEI').replace(/[^\p{L}\p{N}_-]+/gu,'_');
     try { await fromHtml(preparePei(root.innerHTML),format,name); showToast(format.toUpperCase()+' gerado com sucesso.'); }

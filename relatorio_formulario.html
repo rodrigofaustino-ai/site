@@ -1027,6 +1027,7 @@ function bindNavScroll(){
 
 /* ========================= DOCX EXPORT ========================= */
 async function exportDOCX(s, formato='docx'){
+  if(!await DataEmissao.solicitar())return;
   const checklistUser=auth?.currentUser,checklistAluno=s.alunoId;
 
   let assinantes;try{assinantes=RelatorioAssinaturas.grupos(s);}catch(error){if(window.SRMExportacaoWorker)throw error;showToast(error.message);return;}

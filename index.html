@@ -4115,6 +4115,7 @@ async function exportPDF(){
   const uid=professorUid,id=currentStudentId,profile=currentProfile,turno=turnoAtual,version=perfilLoadVersion;
   if(!uid||!id||auth.currentUser?.uid!==uid){showToast('Salve o cadastro e abra a ficha do aluno antes de exportar.');return;}
   const vigente=()=>professorUid===uid&&auth.currentUser?.uid===uid&&currentStudentId===id&&currentProfile===profile&&turnoAtual===turno&&perfilLoadVersion===version;
+  if(!await DataEmissao.solicitar()||!vigente())return;
   const assinatura={professor:val('pdfProfessor'),cargo:val('pdfCargo'),local:val('pdfLocal'),faltas:val('pdfFaltas'),assinaturaImagem:assinaturaHistorico,assinaturasAdicionais:AssinaturasAdicionais.normalizar(assinaturasHistoricoAdicionais)};
   button.disabled=true;
   try{

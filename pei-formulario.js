@@ -287,6 +287,7 @@
   }
   async function exportar(format) {
     if(busy||!estado)return;
+    if(!await DataEmissao.solicitar()||busy||!estado)return;
     const data=JSON.parse(JSON.stringify(estado));setBusy(true);erro();
     try{
       const response=await fetch('modelos/pei-cabecalho.png');if(!response.ok)throw new Error('Cabeçalho do modelo não encontrado. Envie a pasta completa ao Netlify.');
@@ -405,7 +406,7 @@
       const cancel=()=>end(new Error('A sessão mudou.'));abortarExportacaoLista=cancel;
       const receive=e=>{const m=e.data;if(e.origin!==location.origin||e.source!==frame.contentWindow||m?.canal!=='srm-exportacao'||m.token!==token)return;
         if(!vigente()){end(new Error('A sessão mudou.'));return;}
-        if(m.acao==='pronto')frame.contentWindow.postMessage({canal:'srm-exportacao',token,acao:'gerar',tipo:'pei',formato:format,dados:data},location.origin);
+        if(m.acao==='pronto')frame.contentWindow.postMessage({canal:'srm-exportacao',token,acao:'gerar',tipo:'pei',formato:format,dados:data,dataEmissao:DataEmissao.iso()},location.origin);
         else if(m.acao==='arquivo'&&m.blob instanceof Blob)end(null,m.blob);
         else if(m.acao==='erro')end(new Error('Não foi possível gerar o arquivo com esse PEI salvo.'));
       };
@@ -414,6 +415,7 @@
   }
   async function exportarLista(student,format){
     if(busy||!user||$('pei-list').hidden)return;
+    if(!await DataEmissao.solicitar()||busy||!user||$('pei-list').hidden)return;
     const owner=user.uid,token=generation,vigente=()=>contextoLista(owner,token);
     setBusy(true);erro();$('pei-list-status').textContent='Gerando '+format.toUpperCase()+' do PEI salvo…';
     try{

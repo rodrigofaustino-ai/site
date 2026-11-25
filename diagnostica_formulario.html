@@ -1007,6 +1007,7 @@ document.getElementById('form-sections').addEventListener('change',e=>{
 
 /* ========================= DOCX EXPORT ========================= */
 async function exportDOCX(s, formato='docx'){
+  if(!await DataEmissao.solicitar())return;
   const checklistUser=auth?.currentUser,checklistAluno=s.alunoId;
 
   let adicionaisParaExportar;try{adicionaisParaExportar=AssinaturasAdicionais.grupos(s.assinaturasAdicionais);}catch(error){if(window.SRMExportacaoWorker)throw error;showToast(error.message);return;}
