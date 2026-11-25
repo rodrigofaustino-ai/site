@@ -20,7 +20,7 @@
    for(const [key,value]of Object.entries(r.respostas||{})){out+='<p><strong>'+esc(antigos[key]||key)+'</strong></p>'+p('Resposta',value==null?'Sem resposta':rotulosAntigos[value]||value);if(r.observacoesPerguntas?.[key])out+=p('Observação',r.observacoesPerguntas[key]);}
   }
   if(r.observacoes)out+='<h2>Informações finais da família</h2><p>'+texto(r.observacoes)+'</p>';
-  if(window.DataEmissao)out+=p('Data de emissão',DataEmissao.extenso());
+  if(window.DataEmissao)out+='<p>'+esc(DataEmissao.localData(a.municipio))+'</p>';
   return out;
  }
  window.QuestionarioFamiliaDocumento=Object.freeze({html});

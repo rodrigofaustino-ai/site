@@ -1263,7 +1263,7 @@ async function exportDOCX(s, formato='docx'){
     layout:TableLayoutType.FIXED,
   }));
 
-  children.push(new Paragraph({children:[new TextRun({text:'Data de emissão: '+AssinaturasDocumentos.dataExtenso()+'.',size:22})],spacing:{before:120,after:120}}));
+  children.push(new Paragraph({children:[new TextRun({text:DataEmissao.localData(s.identificacao?.municipio),size:22})],spacing:{before:120,after:120}}));
   // Frequência e Assinaturas — sempre exportado
   const fr=s.frequencia||{};
   children.push(new Paragraph({spacing:{before:160,after:60},

@@ -27,7 +27,7 @@ const faltas=HistoricoAtendimentosFrequencia.faltasManuais(Object.hasOwn(dados,'
   const nomeAluno = p.nome || 'Aluno';
   const professor = dados.professor || p.pdfProfessor || '';
   const cargo = dados.cargo || p.pdfCargo || 'Professor(a) da Sala de Recursos Multifuncionais';
-  const local = dados.local || p.pdfLocal || '';
+  const local = dados.local || p.pdfLocal || String(p.municipio||'').split('/')[0].trim() || 'Cambé';
   const hoje = window.DataEmissao?DataEmissao.extenso():new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 
   const MARGIN = 851; // 1,5 cm

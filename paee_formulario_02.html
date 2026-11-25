@@ -1741,7 +1741,7 @@ async function exportDOCX(s, formato='docx'){
   // Assinaturas — fora de tabela, uma abaixo da outra, cada uma com linha para assinar
   children.push(separator());
   children.push(heading3('Assinaturas e Ciência'));
-  children.push(new Paragraph({children:[new TextRun({text:'Data de emissão: '+AssinaturasDocumentos.dataExtenso()+'.',size:22})],spacing:{after:120}}));
+  children.push(new Paragraph({children:[new TextRun({text:DataEmissao.localData(s.identificacao?.municipio),size:22})],spacing:{after:120}}));
   const signLabels = [
     'Professor(a) do AEE — assinatura e data',
     'Coordenação Pedagógica — assinatura e data',

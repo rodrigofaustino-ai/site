@@ -1195,7 +1195,7 @@ async function exportDOCX(s, formato='docx'){
   // Data/local e assinaturas, sem quadro ou divisor de borda.
   // Data e local em parágrafo
   const dataFmt = AssinaturasDocumentos.dataExtenso();
-  const localStr = (assr.local||'_________')+', '+dataFmt+'.';
+  const localStr = (assr.local?.trim()||'Cambé')+', '+dataFmt+'.';
   children.push(new Paragraph({
     children:[new TextRun({text:localStr,size:24,italics:true})],
     alignment:AlignmentType.CENTER,keepNext:true,
