@@ -549,6 +549,7 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
 <script src="planner-dia.js"></script>
 <script src="meu-dia.js"></script>
 <script src="arquivamento-alunos.js"></script>
+<link rel="stylesheet" href="excluir-aluno.css"><script src="excluir-aluno-servico.js"></script><script src="excluir-aluno.js"></script>
 <script src="alunos-serie.js"></script>
 <link rel="stylesheet" href="estatisticas.css">
 <script src="estatisticas-modelo.js"></script>
@@ -869,7 +870,7 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
     <section id="perfilAlertasFrequencia" class="af-perfil" hidden></section>
     <div class="card perfil-unificado" id="perfilCadastro">
       <div class="color-strip" style="background:linear-gradient(90deg,var(--coral),var(--orange),var(--yellow))"></div>
-      <div class="section-head perfil-identificacao-head"><div class="section-badge" style="background:var(--coral-l)">📋</div>Identificação do Aluno<button type="button" class="save-btn" id="btnSalvarPerfilGeral">💾 Salvar Alterações Geral</button></div>
+      <div class="section-head perfil-identificacao-head"><div class="section-badge" style="background:var(--coral-l)">📋</div>Identificação do Aluno<button type="button" class="save-btn" id="btnSalvarPerfilGeral">💾 Salvar Alterações Geral</button><button type="button" class="excluir-cadastro-btn" id="btnExcluirCadastroAluno">🗑 Excluir cadastro</button></div>
       <div class="photo-row">
         <div class="photo-area">
           <div class="photo-circle" id="photoCircle">
@@ -1226,6 +1227,7 @@ function showScreen(name){
 ════════════════════════════════════════ */
 auth.onAuthStateChanged(async user => {
   window.ChecklistDocumentos?.limpar();
+  window.ExcluirAluno?.fechar();
   window.ExportarDocumentos.fechar();
   window.AlunoTotais?.limpar();
   limparArquivamentoAlunos();
@@ -1276,6 +1278,7 @@ function mostrarSelecaoTurno(user){
 
 function selecionarTurno(turno){
   window.ChecklistDocumentos?.limpar();
+  window.ExcluirAluno?.fechar();
   window.ExportarDocumentos.fechar();
   limparArquivamentoAlunos();
   window.MeuDia.limpar();
@@ -1358,6 +1361,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('loginPassword').addEventListener('keydown', e=>{if(e.key==='Enter')doLogin();});
   $('btnNovoAluno').addEventListener('click', goNewStudent);
   $('alunosSituacao').addEventListener('change',renderStudentList);
+  $('btnExcluirCadastroAluno').addEventListener('click',excluirCadastroAluno);
   $('alunosSerie').addEventListener('change',renderStudentList);
   $('btnVoltar').addEventListener('click', goHome);
   $('btnAddContato').addEventListener('click', ()=>addContact());
@@ -2731,6 +2735,12 @@ async function renderStudentList(){
   }catch(e){if(!window.AgendaDia.concluir(agendaToken,[],true))return;window.MeuDia.concluir(diaToken,[],true);c.innerHTML=`<div class="empty-list">⚠️ Erro ao carregar. Verifique a conexão.</div>`;setBadge('offline','Sem conexão');console.error(e);}
 }
 
+async function excluirCadastroAluno(){
+ const uid=professorUid,id=currentStudentId;if(!uid||!id||auth.currentUser?.uid!==uid){showToast('Salve o cadastro antes de excluir.');return;}
+ if(!window.MetasAluno.podeSair()||!window.RegistroAssistido.podeSair())return;
+ await ExcluirAluno.abrir({db,auth,uid,id,vigente:()=>professorUid===uid&&auth.currentUser?.uid===uid&&currentStudentId===id,concluiu:async()=>{if(unsubEntries){unsubEntries();unsubEntries=null;}window.Estatisticas?.limpar();window.AlunoTotais?.limpar();window.AlertasFrequencia?.atualizar();limparFrequencia();try{const cache=JSON.parse(localStorage.getItem('srm_perfil_aluno')||'null');if(cache?.alunoId===id)localStorage.removeItem('srm_perfil_aluno');}catch(e){}window.MetasAluno.ativar(null);window.RegistroAssistido.limparSessao();window.ColaboracaoAluno.ativar(null);currentStudentId=null;currentProfile={};currentEntries=[];currentPhotoB64=null;await goHome();showToast('Cadastro e documentos vinculados excluídos definitivamente.');}});
+}
+
 async function alterarArquivamentoAluno(id,nome,alvo){
   if(arquivoAlunosSalvando||!professorUid||!turnoAtual)return;
   const uid=professorUid,turno=turnoAtual,ticket=arquivoAlunosVersao;
@@ -3714,6 +3724,7 @@ function montarAssinaturaHistorico(){
 }
 const FIELDS={nomeAluno:'nome',dataNasc:'dataNasc',turma:'turma',cgmAluno:'cgm',escola:'escola',municipio:'municipio',periodo:'periodo',laudo:'laudo',cid:'cid',cid11:'cid11',dataLaudo:'dataLaudo',obsClinicas:'obsClinicas'};
 function clearForm(){
+  $('btnExcluirCadastroAluno').hidden=true;
   window.AlunoTotais?.limpar();window.RegistroFalta?.limpar();
   assinaturaHistorico=null;assinaturasHistoricoAdicionais=[];montarAssinaturaHistorico();
 
@@ -3727,6 +3738,8 @@ function clearForm(){
   atendimentos=[];addAtendimento();
 }
 function fillForm(p){
+  $('btnExcluirCadastroAluno').hidden=false;
+  if(p.exclusaoEmAndamento)showToast('Exclusão pendente. O cadastro está bloqueado para edição; use Excluir cadastro para retomar.');
   Object.entries(FIELDS).forEach(([fid,key])=>{if(p[key]!==undefined){if(fid==='turma')AlunosSerie.preencher($(fid),p[key]);else $(fid).value=p[key];}});
   atualizarIdade();
   if(p.pdfLocal)$('pdfLocal').value=p.pdfLocal;
@@ -3769,6 +3782,7 @@ function selecionarTurnoAluno(turno){
 }
 
 async function saveProfile(){
+  if(currentProfile?.exclusaoEmAndamento){showToast('Este cadastro está em exclusão. Use Excluir cadastro para concluir.');return;}
   let cgm;try{cgm=CgmAlunosModelo.cgm(val('cgmAluno'),false);}catch(e){showToast(e.message);$('cgmAluno').focus();return;}
   let faltas;try{faltas=HistoricoAtendimentosFrequencia.faltasManuais(val('pdfFaltas'));AssinaturasAdicionais.grupos(assinaturasHistoricoAdicionais);}catch(error){showToast(error.message);$('pdfFaltas').focus();return;}
   const eraNovo = !currentStudentId;
@@ -3790,7 +3804,7 @@ async function saveProfile(){
   try{
     if(currentStudentId){await db.collection('alunos').doc(currentStudentId).set(data,{merge:true});}
     else{const ref=await db.collection('alunos').add(data);currentStudentId=ref.id;}
-    currentProfile=data;montarAssinaturaHistorico();
+    currentProfile=data;$('btnExcluirCadastroAluno').hidden=false;montarAssinaturaHistorico();
     if (eraNovo) {
       centralRegistrosStatus = 'carregando';
       configurarMetasAluno(currentStudentId);

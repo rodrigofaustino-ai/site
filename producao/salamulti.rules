@@ -138,10 +138,14 @@ match /alertasFrequenciaConfig/{uid} {
     match /alunos/{alunoId} {
       allow create: if isAdmin() || (request.auth != null && request.resource.data.professorUid == request.auth.uid);
       allow read, delete: if isAdmin() || (request.auth != null && resource.data.professorUid == request.auth.uid);
+      allow get: if request.auth != null && resource == null;
       allow update: if isAdmin() || (request.auth != null && resource.data.professorUid == request.auth.uid
-        && request.resource.data.professorUid == resource.data.professorUid);
+        && request.resource.data.professorUid == resource.data.professorUid
+        && resource.data.get('exclusaoEmAndamento', false) != true);
       match /{subcollection}/{docId} {
-        allow read, write: if isAdmin() || donoAluno(alunoId);
+        allow read, delete: if isAdmin() || donoAluno(alunoId);
+        allow create, update: if isAdmin() || (donoAluno(alunoId)
+          && get(/databases/$(database)/documents/alunos/$(alunoId)).data.get('exclusaoEmAndamento', false) != true);
       }
     }
     match /frequenciaSemanas/{id} {
@@ -210,7 +214,8 @@ match /alertasFrequenciaConfig/{uid} {
     match /colaboracoes/{vinculoId} {
       allow get: if request.auth != null && resource == null;
       function validVinculo(d) {
-        return d.keys().hasAll(['professorUid','alunoId','destinatarioEmail','papel','ativo','criadoEm','atualizadoEm'])
+        return get(/databases/$(database)/documents/alunos/$(d.alunoId)).data.get('exclusaoEmAndamento', false) != true
+          && d.keys().hasAll(['professorUid','alunoId','destinatarioEmail','papel','ativo','criadoEm','atualizadoEm'])
           && d.keys().hasOnly(['professorUid','alunoId','destinatarioEmail','papel','ativo','criadoEm','atualizadoEm'])
           && textoAte(d.alunoId,1500) && d.alunoId.matches('[^/]+')
           && donoVinculo(d) && textoAte(d.destinatarioEmail,254)
@@ -395,11 +400,13 @@ match /leituras/{leitorUid} {
 function familiaTokenValido(token) { return token.matches('[A-Za-z0-9_-]{43}'); }
 function familiaLinkAtivo(token) {
   let convite = get(/databases/$(database)/documents/convitesFamilia/$(token)).data;
-  return familiaTokenValido(token) && convite.ativa == true && convite.expiraEm > request.time && convite.versao in [1,2];
+  return familiaTokenValido(token) && convite.ativa == true && convite.expiraEm > request.time && convite.versao in [1,2]
+    && get(/databases/$(database)/documents/alunos/$(convite.alunoId)).data.get('exclusaoEmAndamento', false) != true;
 }
 function familiaDonoAluno(data) {
   return request.auth != null && data.professorUid == request.auth.uid
-    && get(/databases/$(database)/documents/alunos/$(data.alunoId)).data.professorUid == request.auth.uid;
+    && get(/databases/$(database)/documents/alunos/$(data.alunoId)).data.professorUid == request.auth.uid
+    && get(/databases/$(database)/documents/alunos/$(data.alunoId)).data.get('exclusaoEmAndamento', false) != true;
 }
 match /questionariosFamilia/{alunoId} {
   function valid(data) {
@@ -704,6 +711,44 @@ match /respostasFamiliaCompletas/{token} {
     allow update, delete: if false;
   }
 }
+
+    // Etapa 98: exclusão confirmada, limitada ao dono do cadastro em exclusão.
+    function excluindoAluno(id) {
+      let a = get(/databases/$(database)/documents/alunos/$(id)).data;
+      return request.auth != null && a.professorUid == request.auth.uid
+        && a.get('exclusaoEmAndamento', false) == true;
+    }
+    function excluindoConvite(token) {
+      let c = get(/databases/$(database)/documents/convitesFamilia/$(token)).data;
+      return request.auth != null && c.professorUid == request.auth.uid && excluindoAluno(c.alunoId);
+    }
+    match /verificacaoExclusao/{uid} {
+      // Sonda sem dados nem gravação: a função só prossegue com estas regras publicadas.
+      allow get: if request.auth != null && request.auth.uid == uid && resource == null;
+    }
+    match /colaboracoes/{vinculoId} {
+      allow delete: if request.auth != null && resource.data.professorUid == request.auth.uid
+        && excluindoAluno(resource.data.alunoId);
+      match /{sub}/{id} {
+        allow read, delete: if sub in ['conteudo','versoes','observacoes']
+          && request.auth != null
+          && get(/databases/$(database)/documents/colaboracoes/$(vinculoId)).data.professorUid == request.auth.uid
+          && excluindoAluno(get(/databases/$(database)/documents/colaboracoes/$(vinculoId)).data.alunoId);
+      }
+    }
+    match /questionariosFamilia/{alunoId} {
+      allow delete: if excluindoAluno(alunoId) && resource.data.professorUid == request.auth.uid;
+    }
+    match /convitesFamilia/{token} {
+      allow delete: if request.auth != null && resource.data.professorUid == request.auth.uid
+        && excluindoAluno(resource.data.alunoId);
+    }
+    match /respostasFamilia/{token} { allow get, delete: if excluindoConvite(token); }
+    match /respostasFamiliaCompletas/{token} {
+      allow get, delete: if excluindoConvite(token);
+      match /areas/{id} { allow read, delete: if excluindoConvite(token); }
+    }
+    match /enviosFamilia/{token} { allow get, delete: if excluindoConvite(token); }
 
   }
 }
