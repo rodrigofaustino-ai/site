@@ -55,7 +55,7 @@
       if (tag === 'br') return '<text:line-break/>';
       if (tag === 'img') return imageXml.get(node) || '';
       const body = Array.from(node.childNodes).map(inline).join('');
-      const style = {strong:'Bold',b:'Bold',em:'Italic',i:'Italic',u:'Underline'}[tag];
+      const style = {strong:'Bold',b:'Bold',em:'Italic',i:'Italic',u:'Underline',mark:'MarcaTexto'}[tag];
       return style ? `<text:span text:style-name="${style}">${body}</text:span>` : body;
     };
     const blocks = container => Array.from(container.childNodes).map(node => {
@@ -88,7 +88,7 @@
     }).join('');
     const ns = 'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"';
     zip.file('mimetype', 'application/vnd.oasis.opendocument.text', {compression:'STORE'});
-    zip.file('content.xml', `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns} office:version="1.2"><office:automatic-styles><style:style style:name="SrmLogo" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:keep-with-next="always" fo:margin-bottom="0.2cm"/></style:style>${window.AssinaturasDocumentos?AssinaturasDocumentos.estilosOdt:''}<style:style style:name="Bold" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style><style:style style:name="Italic" style:family="text"><style:text-properties fo:font-style="italic"/></style:style><style:style style:name="Underline" style:family="text"><style:text-properties style:text-underline-style="solid"/></style:style></office:automatic-styles><office:body><office:text>${blocks(root)}</office:text></office:body></office:document-content>`);
+    zip.file('content.xml', `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns} office:version="1.2"><office:automatic-styles><style:style style:name="SrmLogo" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:keep-with-next="always" fo:margin-bottom="0.2cm"/></style:style>${window.AssinaturasDocumentos?AssinaturasDocumentos.estilosOdt:''}<style:style style:name="Bold" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style><style:style style:name="Italic" style:family="text"><style:text-properties fo:font-style="italic"/></style:style><style:style style:name="MarcaTexto" style:family="text"><style:text-properties fo:background-color="#fff176"/></style:style><style:style style:name="Underline" style:family="text"><style:text-properties style:text-underline-style="solid"/></style:style></office:automatic-styles><office:body><office:text>${blocks(root)}</office:text></office:body></office:document-content>`);
     zip.file('META-INF/manifest.xml', '<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' + imageEntries.map(i => `<manifest:file-entry manifest:full-path="${i.path}" manifest:media-type="${i.type}"/>`).join('') + '</manifest:manifest>');
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.oasis.opendocument.text',compression:'DEFLATE'});
   }
@@ -109,7 +109,7 @@
         const data = Uint8Array.from(atob(match[1]),c => c.charCodeAt(0));
         return [new ImageRun({data,transformation:{width:Number(node.getAttribute('width')) || 450,height:Number(node.getAttribute('height')) || 300}})];
       }
-      return Array.from(node.childNodes).flatMap(n => runs(n, {...styles,...(/^(b|strong)$/.test(tag)?{bold:true}:{}),...(/^(i|em)$/.test(tag)?{italics:true}:{})}));
+      return Array.from(node.childNodes).flatMap(n => runs(n, {...styles,...(/^(b|strong)$/.test(tag)?{bold:true}:{}),...(/^(i|em)$/.test(tag)?{italics:true}:{}),...(tag==='u'?{underline:{type:'single'}}:{}),...(tag==='mark'?{highlight:'yellow'}:{})}));
     }
     function table(node) {
       const htmlRows=Array.from(node.rows), occupied=[];
