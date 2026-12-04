@@ -998,7 +998,7 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
         <textarea class="entry-text" id="entryText"></textarea>
         <div class="char-count" id="charCount">0 caracteres</div>
         <div class="ai-row">
-          <button class="ai-btn" id="btnMelhorarIA">✨ Melhorar com IA</button>
+          <button class="ai-btn" id="btnMelhorarIA">✨ Melhorar com IA</button><button type="button" class="ai-btn" id="btnConectarIARegistro" onclick="conectarIARegistro()">Conectar IA</button>
           <span class="ai-hint">Revisa o relato informado. Confira a sugestão antes de usar.</span>
         </div>
         <div class="ai-suggestion" id="aiSuggestionBox">
@@ -1169,10 +1169,12 @@ function extractAIText(resp){
   if(Array.isArray(resp)) return resp.map(extractAIText).join('\n');
   return String(resp);
 }
+async function conectarIARegistro(){const uid=professorUid,student=currentStudentId,b=$('btnConectarIARegistro');b.disabled=true;try{await IAConexao.conectar();if(professorUid===uid&&currentStudentId===student)showToast('IA conectada. Clique em Melhorar com IA para revisar o relato.');}catch(e){if(professorUid===uid&&currentStudentId===student)showToast(IAConexao.mensagem(e));}finally{b.disabled=false;}}
 async function melhorarComIA(){
   if(RegistroAssistido.salvando()||entryIAPending)return;
   const texto=$('entryText').value.trim(),student=currentStudentId,uid=professorUid,version=++entryAIVersion;
   if(!texto){showToast('Escreva algo no relato antes de pedir ajuda da IA');return;}
+  if(window.IAConexao?.precisaConectar()){showToast('Clique em Conectar IA e depois solicite a revisão. Seu texto foi mantido.');return;}
   if(typeof puter==='undefined' || !puter.ai || !puter.ai.chat){
     showToast('Serviço de IA indisponível no momento (verifique sua conexão).');
     return;
@@ -1192,8 +1194,8 @@ async function melhorarComIA(){
     $('aiSuggestionBox').classList.add('show');
     $('aiSuggestionBox').scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){
-    console.error('Erro IA:', e);
-    if(vigente())showToast(e?.code==='sem-reformulacao'?'A IA repetiu o texto nas duas tentativas. Seu original foi mantido.':'Não foi possível revisar com IA agora. Tente novamente.');
+    // O texto e a resposta do provedor não são registrados no console.
+    if(vigente())showToast(e?.code==='sem-reformulacao'?'A IA repetiu o texto nas duas tentativas. Seu original foi mantido.':IAConexao.mensagem(e));
   }finally{
     if(version===entryAIVersion){entryIAPending=false;btn.disabled=RegistroAssistido.salvando();btn.innerHTML=original;}
   }
@@ -4154,7 +4156,7 @@ async function exportPDF(){
 <script src="chat-presenca.js"></script>
 <script src="comunicados-imagens.js"></script>
 <script src="comunicados-equipe.js"></script>
-<script src="ia-campos-modelo.js"></script>
+<script src="ia-conexao.js"></script><script src="ia-campos-modelo.js"></script>
 <script src="ia-campos.js"></script>
 <link rel="stylesheet" href="manual-uso.css">
 <link rel="stylesheet" href="trechos.css">

@@ -22,7 +22,7 @@ function classificar(c,pagina=document.body.dataset.iaPagina||location.pathname)
  if(pagina==='colaboracao.html')return c.matches('#col-notes textarea')?'redacao':'identificacao-ou-controle';
  return 'fora-do-escopo-professor';
 }
-function texto(r){if(typeof r==='string')return r;if(Array.isArray(r))return r.map(texto).join('\n');if(r?.message?.content!==undefined)return texto(r.message.content);if(r?.content!==undefined)return texto(r.content);if(typeof r?.text==='string')return r.text;return '';}
+function texto(r){if(typeof r==='string')return r;if(Array.isArray(r))return r.map(texto).filter(Boolean).join('\n');if(!r||r.error||r.success===false)return '';if(r.message?.content!==undefined)return texto(r.message.content);if(r.choices?.[0]?.message?.content!==undefined)return texto(r.choices[0].message.content);if(typeof r.output_text==='string')return r.output_text;if(r.output!==undefined)return texto(r.output);if(r.content!==undefined)return texto(r.content);if(typeof r.text==='string')return r.text;if(typeof r.text?.value==='string')return r.text.value;if(r.result!==undefined)return texto(r.result);return '';}
 function limpar(v){let t=String(v||'').trim().replace(/^```(?:text|plaintext|markdown)?\s*\n?/i,'').replace(/\n?```$/,'').trim();t=t.replace(/^(?:texto\s+(?:revisado|reescrito|melhorado)|sugest[aã]o(?:\s+da\s+IA)?)\s*:\s*/i,'');if((t.startsWith('"')&&t.endsWith('"'))||(t.startsWith('“')&&t.endsWith('”')))t=t.slice(1,-1);return t.trim();}
 // Pontuação, caixa e rótulos não transformam uma cópia em nova redação.
 const igual=(a,b)=>limpar(a).normalize('NFKC').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]/gu,'')===limpar(b).normalize('NFKC').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]/gu,'');
@@ -39,7 +39,7 @@ async function revisar({texto:original,campo,maxCaracteres=-1,maxPalavras=0,vige
  const conversa=mensagens({texto:original,campo,maxCaracteres,maxPalavras});let resultado='';
  for(let tentativa=0;tentativa<2;tentativa++){
   conferir();if(tentativa){aoRepetir();conferir();}
-  const r=await window.puter.ai.chat(tentativa?novaTentativa(conversa,resultado):conversa);conferir();
+  const entrada=tentativa?novaTentativa(conversa,resultado):conversa;const r=window.IAConexao?await IAConexao.chat(entrada):await window.puter.ai.chat(entrada);conferir();
   resultado=limpar(texto(r));if(!resultado)throw erro('resposta-vazia','A IA não retornou texto.');
   if(!igual(original,resultado))return resultado;
  }

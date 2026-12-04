@@ -849,7 +849,7 @@ function renderForm(){
         <div><h2>II – Registro das Áreas Trabalhadas</h2><div class="desc">Descreva os avanços e dificuldades em cada área de desenvolvimento</div></div>
       </div>
       <div class="card-body">
-        <p class="hint">Clique em ✨ em qualquer campo para revisar e ampliar o texto com IA (gratuito, sem cadastro).</p>
+        <p class="hint">Clique em ✨ em qualquer campo para revisar e ampliar o texto com IA (o serviço pode solicitar conexão à conta Puter).</p>
         ${AREAS.map(a=>areaBlock(a)).join('')}
       </div>
     </section>
@@ -1278,7 +1278,7 @@ function abrirViaParametro(){
 }
 
 </script>
-<script src="ia-campos-modelo.js"></script>
+<script src="ia-conexao.js"></script><script src="ia-campos-modelo.js"></script>
 <script src="ia-campos.js"></script>
 <link rel="stylesheet" href="trechos.css">
 <script src="trechos-modelo.js"></script>

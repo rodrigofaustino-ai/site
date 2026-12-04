@@ -137,6 +137,7 @@
     const area=el('div');area.className='pei-ai';
     const request=el('button','✨ Melhorar texto com IA');request.type='button';request.className='btn secondary';
     request.setAttribute('aria-label','Melhorar '+label+' com IA');
+    const conectar=el('button','Conectar IA');conectar.type='button';conectar.className='btn secondary';conectar.hidden=true;
     const hint=el('p','Envia apenas o texto deste campo ao serviço de IA. Revise a sugestão antes de aplicar.');hint.className='pei-ai-hint';
     const status=el('p');status.className='pei-ai-status';status.setAttribute('role','status');
     const preview=el('div');preview.className='pei-ai-preview';preview.hidden=true;
@@ -145,14 +146,16 @@
     const actions=el('div');actions.className='pei-ai-actions';
     const apply=el('button','Aplicar sugestão');apply.type='button';apply.className='btn';
     const discard=el('button','Manter meu texto original');discard.type='button';discard.className='btn secondary';
-    actions.append(apply,discard);preview.append(previewLabel,suggestion,actions);area.append(request,hint,status,preview);wrap.append(area);
+    actions.append(apply,discard);preview.append(previewLabel,suggestion,actions);area.append(request,conectar,hint,status,preview);wrap.append(area);
     const valido=()=>generation===formToken&&estado===formState&&input.isConnected&&user?.uid===ownerUid&&auth.currentUser?.uid===ownerUid;
+    conectar.addEventListener('click',async()=>{if(busy||!valido())return;conectar.disabled=true;status.textContent='Conectando à IA…';try{await IAConexao.conectar();if(valido()){conectar.hidden=true;status.textContent='IA conectada. Clique em Melhorar texto com IA para revisar o campo.';}}catch(e){if(valido())status.textContent=IAConexao.mensagem(e);}finally{conectar.disabled=busy;}});
     let originalRevisado='';
     request.addEventListener('click',async()=>{
       if(busy||!valido()||input.disabled||input.readOnly)return;
       const original=input.value;
       preview.hidden=true;suggestion.value='';
       if(!original.trim()){status.textContent='Escreva seu texto neste campo antes de solicitar a revisão.';input.focus();return;}
+      if(window.IAConexao?.precisaConectar()){conectar.hidden=false;status.textContent='Clique em Conectar IA e depois solicite a revisão. Seu texto foi mantido.';return;}
       if(!window.puter?.ai?.chat){status.textContent='O serviço de IA está indisponível. Tente novamente em instantes; seu texto foi mantido.';return;}
       request.dataset.loading='true';request.disabled=true;status.textContent='Preparando sugestão…';
       try{
@@ -160,7 +163,7 @@
         if(!valido()||busy||input.value!==original)return;
         originalRevisado=original;suggestion.value=text;preview.hidden=false;
         status.textContent='Sugestão pronta. Ela ainda não substituiu seu texto nem foi salva.';
-      }catch(error){if(valido())status.textContent=input.value!==original?'Você alterou o campo durante a revisão. Seu texto foi mantido; solicite uma nova sugestão.':error?.code==='sem-reformulacao'?'A IA não apresentou uma reformulação após duas tentativas. Seu texto foi mantido; nenhuma sugestão foi aplicada.':'Não foi possível obter uma sugestão da IA. Seu texto foi mantido; tente novamente.';}
+      }catch(error){if(valido()&&window.IAConexao&&['autenticacao','acesso-cancelado','acesso-negado'].includes(IAConexao.classificar(error)))conectar.hidden=false;if(valido())status.textContent=input.value!==original?'Você alterou o campo durante a revisão. Seu texto foi mantido; solicite uma nova sugestão.':error?.code==='sem-reformulacao'?'A IA não apresentou uma reformulação após duas tentativas. Seu texto foi mantido; nenhuma sugestão foi aplicada.':window.IAConexao?IAConexao.mensagem(error):'Não foi possível obter uma sugestão da IA. Seu texto foi mantido; tente novamente.';}
       finally{delete request.dataset.loading;request.disabled=busy;}
     });
     apply.addEventListener('click',()=>{
