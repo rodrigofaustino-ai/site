@@ -3441,7 +3441,7 @@ async function buscarCID(){
             'das principais características clínicas relevantes para o contexto escolar (aprendizagem, comportamento, comunicação, socialização). '+
             'Formato exato: Nome do diagnóstico (características principais para o contexto escolar). '+
             'Responda APENAS com essa frase, sem introduções, sem aspas, em português do Brasil.';
-          const resp=await puter.ai.chat(prompt);
+          const resp=await IAConexao.chat(prompt);
           const texto=extractAIText(resp).trim();
           if(texto&&texto.length>10) descricao=texto;
         }
@@ -3522,7 +3522,7 @@ async function buscarPorNome(){
       'Para CID-11 use os códigos alfanuméricos corretos (ex: 6A05, MB23.1). '+
       'A descrição deve mencionar impactos na aprendizagem, atenção, comunicação ou socialização conforme aplicável.';
 
-    const resp=await puter.ai.chat(prompt);
+    const resp=await IAConexao.chat(prompt);
     const texto=extractAIText(resp).trim();
 
     let dados;
@@ -3687,7 +3687,7 @@ async function buscarCID11(){
           const prompt='Você é especialista em CID-11 da OMS. Qual é o diagnóstico EXATO do código CID-11 '+codigo+'? '+
             'Responda em UMA frase: Nome oficial (características para o contexto escolar). '+
             'Em português do Brasil, sem introduções. Se não souber, responda: CÓDIGO NÃO ENCONTRADO.';
-          const resp=await puter.ai.chat(prompt);
+          const resp=await IAConexao.chat(prompt);
           const txt=extractAIText(resp).trim();
           if(txt&&txt.length>10&&!txt.includes('NÃO ENCONTRADO')) descricao=txt;
         }
