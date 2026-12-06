@@ -8,7 +8,7 @@
   const hoje=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
   function dataValida(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.getUTCFullYear()>0&&d.toISOString().slice(0,10)===s;}
   function mensagem(text,error=false){const root=$('registroStatus');if(root){root.textContent=text;root.classList.toggle('metas-error',error);}}
-  function limparIA(){window.invalidarIARegistro?.();if($('aiSuggestionBox'))$('aiSuggestionBox').classList.remove('show');if($('aiSuggestionText'))$('aiSuggestionText').textContent='';}
+  function limparIA(){window.invalidarIARegistro?.();}
   function textoMudou(){if($('charCount'))$('charCount').textContent=$('entryText').value.length+' caracteres';$('entryText')?.dispatchEvent(new Event('input',{bubbles:true}));}
   function iniciar(){
     if(inicializado||!$('registroAssistido'))return;inicializado=true;
@@ -38,7 +38,7 @@
   function rascunho(){return !!($('entryText')?.value.trim()||$('entryProximoPasso')?.value.trim()||campos.some(([id])=>$('roteiro-'+id)?.value.trim())||$('humorVal')?.value||window.MetasAluno?.selecionadas().length);}
   function bloquear(value){
     busy=value;
-    if(value){disabled=new Map();for(const el of document.querySelectorAll('#entryDate,#entryText,#entryProximoPasso,#registradoPor,#btnHoje,#btnMelhorarIA,#btnAceitarIA,#btnDescartarIA,#btnSalvarRegistro,#registroAssistido textarea,#registroAssistido button,[data-registro-falta],#registroRetomarAtendimento')){disabled.set(el,el.disabled);el.disabled=true;}
+    if(value){disabled=new Map();for(const el of document.querySelectorAll('#entryDate,#entryText,#entryProximoPasso,#registradoPor,#btnHoje,#btnMelhorarIA,#btnSalvarRegistro,#registroAssistido textarea,#registroAssistido button,[data-registro-falta],#registroRetomarAtendimento')){disabled.set(el,el.disabled);el.disabled=true;}
       document.querySelectorAll('.humor-opt').forEach(el=>el.setAttribute('aria-disabled','true'));
     }else{for(const [el,previous]of disabled)if(el.isConnected)el.disabled=previous;disabled.clear();document.querySelectorAll('.humor-opt').forEach(el=>el.removeAttribute('aria-disabled'));if($('btnMelhorarIA'))$('btnMelhorarIA').disabled=!!window.iaRegistroEmCurso?.();}
     window.MetasAluno?.atualizarVinculos?.();

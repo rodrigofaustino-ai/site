@@ -998,16 +998,8 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
         <textarea class="entry-text" id="entryText"></textarea>
         <div class="char-count" id="charCount">0 caracteres</div>
         <div class="ai-row">
-          <button class="ai-btn" id="btnMelhorarIA">✨ Melhorar com IA</button><button type="button" class="ai-btn" id="btnConectarIARegistro" onclick="conectarIARegistro()">Conectar IA</button>
+          <button class="ai-btn" id="btnMelhorarIA">✨ Melhorar com IA</button>
           <span class="ai-hint">Revisa o relato informado. Confira a sugestão antes de usar.</span>
-        </div>
-        <div class="ai-suggestion" id="aiSuggestionBox">
-          <div class="ai-suggestion-title">✨ Sugestão da IA</div>
-          <div class="ai-suggestion-text" id="aiSuggestionText"></div>
-          <div class="ai-suggestion-actions">
-            <button class="ai-accept-btn" id="btnAceitarIA">✓ Usar este texto</button>
-            <button class="ai-discard-btn" id="btnDescartarIA">✕ Manter o meu original</button>
-          </div>
         </div>
       </div>
       <div class="field proximo-passo-campo"><label for="entryProximoPasso">Próximo passo — opcional</label><textarea id="entryProximoPasso" rows="3" maxlength="2000" aria-describedby="entryProximoPassoAjuda"></textarea><p id="entryProximoPassoAjuda">Qual proposta ou apoio pretende retomar no próximo encontro? O texto será salvo com este atendimento, acrescentado ao final do relato e ficará disponível nas exportações. Se já escreveu essa orientação no relato, este campo pode ficar em branco.</p></div>
@@ -1122,7 +1114,7 @@ function filtrarAlunosPorTurno(lista){
 let currentStudentId = null;
 let contacts         = [];
 let freqPopoverEl=null,freqPopoverTarget=null,freqRenderVersion=0,freqDados=null,freqSalvando=false,freqWriteVersion=0;
-let entryAIVersion=0,entryIAPending=false,entryIASource=null;
+
 let currentEntries   = [];
 let currentProfile   = {};
 let currentPhotoB64  = null;
@@ -1169,48 +1161,12 @@ function extractAIText(resp){
   if(Array.isArray(resp)) return resp.map(extractAIText).join('\n');
   return String(resp);
 }
-async function conectarIARegistro(){const uid=professorUid,student=currentStudentId,b=$('btnConectarIARegistro');b.disabled=true;try{await IAConexao.conectar();if(professorUid===uid&&currentStudentId===student)showToast('IA conectada. Clique em Melhorar com IA para revisar o relato.');}catch(e){if(professorUid===uid&&currentStudentId===student)showToast(IAConexao.mensagem(e));}finally{b.disabled=false;}}
-async function melhorarComIA(){
-  if(RegistroAssistido.salvando()||entryIAPending)return;
-  const texto=$('entryText').value.trim(),student=currentStudentId,uid=professorUid,version=++entryAIVersion;
-  if(!texto){showToast('Escreva algo no relato antes de pedir ajuda da IA');return;}
-  if(window.IAConexao?.precisaConectar()){showToast('Clique em Conectar IA e depois solicite a revisão. Seu texto foi mantido.');return;}
-  if(typeof puter==='undefined' || !puter.ai || !puter.ai.chat){
-    showToast('Serviço de IA indisponível no momento (verifique sua conexão).');
-    return;
-  }
-
-  const btn=$('btnMelhorarIA');
-  const original=btn.innerHTML;
-  entryIAPending=true;entryIASource=null;btn.disabled=true; btn.innerHTML='⏳ Aprimorando...';
-  $('aiSuggestionBox').classList.remove('show');
-
-  const vigente=()=>version===entryAIVersion&&currentStudentId===student&&professorUid===uid&&auth.currentUser?.uid===uid&&!RegistroAssistido.salvando()&&$('entryText').value.trim()===texto;
-  try{
-    const sugestao=await IACamposModelo.revisar({texto,campo:'Relato de atendimento do Diário',maxCaracteres:$('entryText').maxLength,vigente,aoRepetir:()=>{btn.textContent='⏳ Solicitando outra redação…';}});
-    if(!vigente())return;
-    const limite=IACamposModelo.limite($('entryText'),sugestao);if(limite){showToast(limite);return;}
-    entryIASource={student,uid,texto,version};$('aiSuggestionText').textContent=sugestao;
-    $('aiSuggestionBox').classList.add('show');
-    $('aiSuggestionBox').scrollIntoView({behavior:'smooth',block:'nearest'});
-  }catch(e){
-    // O texto e a resposta do provedor não são registrados no console.
-    if(vigente())showToast(e?.code==='sem-reformulacao'?'A IA repetiu o texto nas duas tentativas. Seu original foi mantido.':IAConexao.mensagem(e));
-  }finally{
-    if(version===entryAIVersion){entryIAPending=false;btn.disabled=RegistroAssistido.salvando();btn.innerHTML=original;}
-  }
+function melhorarComIA(){
+  if(RegistroAssistido.salvando())return;
+  window.IACampos?.abrirCampo($('entryText'));
 }
-function aceitarSugestaoIA(){
-  if(RegistroAssistido.salvando()||!entryIASource||entryIASource.version!==entryAIVersion||entryIASource.student!==currentStudentId||entryIASource.uid!==professorUid||entryIASource.texto!==$('entryText').value.trim()){invalidarIARegistro();showToast('O relato mudou. Solicite uma nova sugestão para o texto atual.');return;}
-  const sugestao=$('aiSuggestionText').textContent;
-  $('entryText').value=sugestao;
-  $('charCount').textContent=sugestao.length+' caracteres';
-  invalidarIARegistro();$('entryText').dispatchEvent(new Event('input',{bubbles:true}));
-  showToast('✓ Texto atualizado com a sugestão da IA');
-}
-function descartarSugestaoIA(){invalidarIARegistro();}
-function invalidarIARegistro(){entryAIVersion++;entryIAPending=false;entryIASource=null;if($('aiSuggestionBox'))$('aiSuggestionBox').classList.remove('show');if($('btnMelhorarIA')){$('btnMelhorarIA').textContent='✨ Melhorar com IA';$('btnMelhorarIA').disabled=!!window.RegistroAssistido?.salvando();}}
-function iaRegistroEmCurso(){return entryIAPending;}
+function invalidarIARegistro(){window.IACampos?.fecharCampo($('entryText'));}
+function iaRegistroEmCurso(){return !!window.IACampos?.emCurso($('entryText'));}
 function showLoad(msg){$('loadingMsg').textContent=msg||'Aguarde...';$('loadingOverlay').classList.add('show');}
 function hideLoad(){$('loadingOverlay').classList.remove('show');}
 function setBadge(st,lbl){
@@ -1380,8 +1336,6 @@ document.addEventListener('DOMContentLoaded', () => {
   $('dataNasc').addEventListener('change', atualizarIdade);
   $('entryText').addEventListener('input', ()=>$('charCount').textContent=$('entryText').value.length+' caracteres');
   $('btnMelhorarIA').addEventListener('click', melhorarComIA);
-  $('btnAceitarIA').addEventListener('click', aceitarSugestaoIA);
-  $('btnDescartarIA').addEventListener('click', descartarSugestaoIA);
   $('btnAddSemana').addEventListener('click', addSemanaFrequencia);
   $('btnRelatorioFreq').addEventListener('click', abrirModalRelatorioFreq);
   $('btnPlannerPrev').addEventListener('click', plannerPrevMonth);
