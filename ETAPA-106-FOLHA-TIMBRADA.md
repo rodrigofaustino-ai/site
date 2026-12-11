@@ -1,0 +1,11 @@
+# Folha timbrada com imagens e tabelas
+
+Modelo baseado em Folha Timbrada.docx enviado pelo usuário. Inspeção do Word e renderização no LibreOffice confirmaram cabeçalho municipal, título centralizado, texto livre, cidade/data e assinatura. O PNG original foi extraído sem redesenho. O arquivo original com fontes incorporadas não é publicado; somente o recurso gráfico e o modelo adaptado.
+
+Nova opção em Doc. Modelos > Preencher documentos online. Editor limitado a HTML de texto, negrito/itálico/sublinhado, imagens PNG/JPEG/WEBP/GIF convertidas para JPEG, tabelas de até 20 linhas/8 colunas criadas pela interface. Imagens ajustáveis e removíveis, tabelas removíveis. Importações são sanitizadas com template inerte e reconstrução por lista permitida; scripts, links ativos, eventos, estilos arbitrários e imagens remotas não entram. Drop de HTML/arquivos é bloqueado, com orientação para o botão de imagem.
+
+Campo richtext limitado a 650 mil caracteres, documento completo validado pelo limite já existente. Excesso preserva o texto na tela e bloqueia a exportação/salvamento, em vez de gravar uma versão anterior silenciosamente. PDF/prévia e páginas do laudo usam a mesma paginação em canvas, preservando imagens, tabelas e formatação. Cabeçalho repetido nas páginas. Linha de tabela maior que uma página exige divisão, sem corte silencioso. Até 20 páginas. Word editável com cabeçalho repetido e sem borda externa, específico do modelo. Exportações dos modelos anteriores preservam seus padrões; paginação do Word pode variar, como já informado na prévia.
+
+Salva e reabre na estrutura documentosOnline e laudoImagens existente, sem novas regras. Transferência inclui consulta HTML formatada da folha timbrada salva, com imagem/tabela/timbre, além do JSON e das páginas arquivadas quando existentes.
+
+Testes Chromium: entrada de texto, tabela 3x2 e edição das células, imagem escolhida por arquivo, redimensionamento, DOCX com tabela/cabeçalho/imagem e título, PDF, gravação e reabertura na ficha, sanitização e múltiplas páginas. DOCX aberto e renderizado no LibreOffice para inspeção. Regressão dos oito modelos de preenchimento online, datas/logos e exportação; dados fictícios e Firebase simulado. Sem escrita em bancos reais.

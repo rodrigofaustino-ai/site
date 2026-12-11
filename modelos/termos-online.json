@@ -621,5 +621,45 @@
         "Responsável legal"
       ]
     ]
+  },
+  {
+    "id": "folha-timbrada",
+    "title": "Folha Timbrada",
+    "fields": [
+      {
+        "key": "titulo",
+        "label": "Título do documento",
+        "kind": "text"
+      },
+      {
+        "key": "texto",
+        "label": "Texto do documento — imagens e tabelas",
+        "kind": "richtext"
+      },
+      {
+        "key": "cidade",
+        "label": "Cidade",
+        "kind": "text"
+      },
+      {
+        "key": "data",
+        "label": "Data do documento",
+        "kind": "date"
+      },
+      {
+        "key": "professor",
+        "label": "Nome de quem assina",
+        "kind": "text"
+      }
+    ],
+    "paragraphs": [
+      "{{texto}}"
+    ],
+    "signers": [
+      [
+        "professor",
+        "Assinatura do responsável"
+      ]
+    ]
   }
 ]

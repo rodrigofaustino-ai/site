@@ -92,9 +92,9 @@
     zip.file('META-INF/manifest.xml', '<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' + imageEntries.map(i => `<manifest:file-entry manifest:full-path="${i.path}" manifest:media-type="${i.type}"/>`).join('') + '</manifest:manifest>');
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.oasis.opendocument.text',compression:'DEFLATE'});
   }
-  async function htmlDocx(root) {
+  async function htmlDocx(root,options={}) {
     if (!window.docx) throw new Error('Biblioteca DOCX indisponível.');
-    const {Document,Paragraph,TextRun,Table,TableRow,TableCell,Packer,ImageRun,AlignmentType,WidthType,TableLayoutType,BorderStyle,ShadingType,VerticalAlign} = window.docx;
+    const {Document,Paragraph,TextRun,Table,TableRow,TableCell,Packer,ImageRun,Header,AlignmentType,WidthType,TableLayoutType,BorderStyle,ShadingType,VerticalAlign} = window.docx;
     // Padrão compartilhado com PAEE/Relatório: Arial 12, A4 e margens de 1,5 cm.
     const MARGIN = 850, TABLE_WIDTH = 10205;
     const border = {style:BorderStyle.SINGLE,size:4,color:'CCCCCC'};
@@ -153,27 +153,31 @@
         if(node.hasAttribute('data-srm-sign-data'))return [new Paragraph({children:runs(node),alignment:node.getAttribute('data-srm-sign-data')==='left'?AlignmentType.LEFT:AlignmentType.CENTER,keepNext:true,spacing:{before:40,after:40}})];
         if (node.tagName === 'TABLE') return [node.hasAttribute('data-srm-assinaturas')&&window.AssinaturasDocumentos?AssinaturasDocumentos.docx(AssinaturasDocumentos.gruposDoHtml(node)):table(node)];
         if (/^(DIV|SECTION|ARTICLE|UL|OL|LI)$/.test(node.tagName)) return blocks(node);
-        return [new Paragraph({children:runs(node,container.tagName==='TH'?{bold:true}:{}),spacing:{before:40,after:40},alignment:AlignmentType.JUSTIFIED,...(/^H[1-6]$/.test(node.tagName)?{style:'PEIHeading'+node.tagName[1],spacing:{before:200,after:60}}:{})})];
+        return [new Paragraph({children:runs(node,container.tagName==='TH'?{bold:true}:{}),spacing:{before:40,after:40},alignment:timbrada&&/^H[1-6]$/.test(node.tagName)?AlignmentType.CENTER:AlignmentType.JUSTIFIED,...(/^H[1-6]$/.test(node.tagName)?{style:'PEIHeading'+node.tagName[1],spacing:{before:200,after:60}}:{})})];
       });
     }
+    const timbrada=options.cabecalhoImagem==='modelos/folha-timbrada-cabecalho.png';
+    let header;if(timbrada){const logo=root.querySelector('[data-srm-logo-primeira]');if(logo){header=new Header({children:[new Paragraph({children:runs(logo),alignment:AlignmentType.LEFT})]});logo.remove();}}
     const pageBorder={style:BorderStyle.SINGLE,size:8,color:'000000',space:24};
     return Packer.toBlob(new Document({
       styles:{default:{document:{run:{font:'Arial',size:24},paragraph:{alignment:AlignmentType.JUSTIFIED}}},
         paragraphStyles:Array.from({length:6},(_,i)=>({id:'PEIHeading'+(i+1),name:'Título PEI '+(i+1),basedOn:'Normal',next:'Normal',
-          run:{font:'Arial',size:24,bold:true,color:'1B5E3C'},paragraph:{spacing:{before:200,after:60},outlineLevel:i}})),
+          run:{font:'Arial',size:24,bold:true,color:timbrada?'000000':'1B5E3C'},paragraph:{alignment:timbrada?AlignmentType.CENTER:AlignmentType.JUSTIFIED,spacing:{before:200,after:60},outlineLevel:i}})),
       },
       sections:[{properties:{page:{size:{width:11906,height:16838},
-        margin:{top:MARGIN,right:MARGIN,bottom:MARGIN,left:MARGIN},
-        borders:{pageBorderTop:pageBorder,pageBorderRight:pageBorder,pageBorderBottom:pageBorder,pageBorderLeft:pageBorder},
-      }},children:blocks(root)}],
+        margin:{top:timbrada?2300:MARGIN,right:MARGIN,bottom:MARGIN,left:MARGIN,header:708},
+        ...(timbrada?{}:{borders:{pageBorderTop:pageBorder,pageBorderRight:pageBorder,pageBorderBottom:pageBorder,pageBorderLeft:pageBorder}}),
+      }},...(header?{headers:{default:header}}:{}),children:blocks(root)}],
     }));
   }
-  async function fromHtml(html, format, filename) {
+  async function fromHtml(html, format, filename, options={}) {
     const root = clean(html);
     if (!root.textContent.trim() && !root.querySelector('img')) throw new Error('O documento está vazio.');
     // PEIs antigos e importados podem não conter imagem ou apontar para uma URL externa.
     // A cópia exportada sempre recebe o recurso local, independentemente do HTML salvo.
-    const cabecalho=clean(await cabecalhoHtml()),logo=cabecalho.querySelector('img').getAttribute('src');
+    let headerHtml=await cabecalhoHtml();
+    if(options.cabecalhoImagem==='modelos/folha-timbrada-cabecalho.png'){const response=await fetch(options.cabecalhoImagem);if(!response.ok)throw Error('Cabeçalho da folha timbrada indisponível.');const bytes=new Uint8Array(await response.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);headerHtml='<p data-srm-logo-primeira="true"><img src="data:image/png;base64,'+btoa(binary)+'" width="432" height="93" alt="Prefeitura Municipal de Cambé"></p>';}
+    const cabecalho=clean(headerHtml),logo=cabecalho.querySelector('img').getAttribute('src');
     for(const img of [...root.querySelectorAll('img')]){
       if(img.getAttribute('src')===logo||/prefeitura municipal/i.test(img.alt||'')||img.closest('[data-srm-logo-primeira]')){
         const p=img.closest('p');img.remove();if(p&&!p.textContent.trim()&&!p.querySelector('img,table'))p.remove();
@@ -187,12 +191,12 @@
       try {if (img.decode) await img.decode();} catch (_) {}
       const width = img.naturalWidth || Number(img.getAttribute('width')) || 450;
       const height = img.naturalHeight || Number(img.getAttribute('height')) || 300;
-      const fitted = img.hasAttribute('data-srm-sign-imagem')?Math.max(1,Math.round(Math.min(width,180,64*width/height))):Math.min(width,450);
+      const fitted = img.hasAttribute('data-srm-sign-imagem')?Math.max(1,Math.round(Math.min(width,180,64*width/height))):Math.min(width,450,options.preservarTamanhos?(Number(img.getAttribute('width'))||450):450,options.preservarTamanhos?700*width/height:Infinity);
       img.setAttribute('width',fitted); img.setAttribute('height',Math.round(height*fitted/width));
     }));
     if (!root.textContent.trim() && !root.querySelector('img')) throw new Error('O documento está vazio.');
     if (!['odt','docx'].includes(format)) throw new Error('Formato inválido.');
-    if (format === 'docx') return download(await htmlDocx(root),filename+'.docx');
+    if (format === 'docx') return download(await htmlDocx(root,options),filename+'.docx');
     if (format === 'odt') return download(await odt(root),filename+'.odt');
   }
   async function fromDocx(blob,format,filename,options={}) {
