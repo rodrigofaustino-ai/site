@@ -1,0 +1,13 @@
+// Acrescente dentro de match /databases/{database}/documents no Firestore paee-3fea6.
+// Preserve todas as permissões existentes. Não altere Storage.
+// Permite apenas confirmar que uma nova versão ainda não existe.
+// A leitura de documentos existentes continua restrita pelas regras atuais.
+match /paee_alunos/{id} {
+  allow get: if request.auth != null && resource == null && id.matches('anual-[a-f0-9]{64}');
+}
+match /diagnostica_srm/{id} {
+  allow get: if request.auth != null && resource == null && id.matches('anual-[a-f0-9]{64}');
+}
+match /relatorios_srm/{id} {
+  allow get: if request.auth != null && resource == null && id.matches('anual-[a-f0-9]{64}');
+}

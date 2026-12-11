@@ -138,7 +138,7 @@ let total=0;function check(a,b){assert.deepEqual(a,b);total++;}
   await field('estrategias.objetivosMetas').fill('Objetivo fictício ainda não salvo — participação e comunicação.');
   fs.mkdirSync('/tmp/site-results',{recursive:true});
   for(const format of ['docx','odt']){
-   const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.locator('#btn-export-'+format).click()]);
+   const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),(async()=>{await page.locator('#btn-export-'+format).click();await page.locator('.data-emissao-dialog').getByRole('button',{name:'Continuar',exact:true}).click();})()]);
    check(download.suggestedFilename().endsWith('.'+format),true);
    await download.saveAs('/tmp/site-results/pei-formulario.'+format);
   }
@@ -253,7 +253,7 @@ let total=0;function check(a,b){assert.deepEqual(a,b);total++;}
   check(await area.locator('.pei-ai-preview').isVisible(),false);
   await ai.evaluate(()=>{puter.ai.chat=async()=>{throw new Error('Falha simulada');};});
   await ask.click();
-  check((await area.locator('.pei-ai-status').textContent()).includes('Não foi possível obter'),true);
+  check((await area.locator('.pei-ai-status').textContent()).includes('Seu texto foi mantido'),true);
   check(await socio.inputValue(),'Edição durante a solicitação.');
   // Troca de sessão durante a solicitação descarta a resposta da IA.
   await ai.evaluate(()=>{puter.ai.chat=()=>new Promise(resolve=>window.resolverIA=resolve);});await ask.click();
@@ -300,7 +300,7 @@ let total=0;function check(a,b){assert.deepEqual(a,b);total++;}
   await bridge.locator('#btn-back-list').click();await bridge.locator('#student-grid .student-card').filter({hasText:'Ana Teste'}).locator('[data-pei-editar]').click();
   check(await objetivo.inputValue(),textoCompleto);
   for(const format of ['docx','odt']){
-    const [download]=await Promise.all([bridge.waitForEvent('download',{timeout:60000}),bridge.locator('#btn-export-'+format).click()]);
+    const [download]=await Promise.all([bridge.waitForEvent('download',{timeout:60000}),(async()=>{await bridge.locator('#btn-export-'+format).click();await bridge.locator('.data-emissao-dialog').getByRole('button',{name:'Continuar',exact:true}).click();})()]);
     await download.saveAs('/tmp/site-results/pei-com-metas.'+format);
   }
   for(const width of [390,320]){await bridge.setViewportSize({width,height:844});check(await bridge.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}

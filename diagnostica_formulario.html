@@ -212,7 +212,7 @@
 <script src="exportacao.js"></script>
 <script src="alunos-serie.js"></script><script src="filtros-formularios.js"></script><link rel="stylesheet" href="alunos-navegacao.css">
 <script src="checklist-exportacao.js"></script>
-<script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
+<script src="versoes-anuais-modelo.js"></script><script src="versoes-anuais-servico.js"></script><link rel="stylesheet" href="versoes-anuais.css"><script src="versoes-anuais.js"></script><script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="questionario-familia.css">
 <script src="questionario-familia-modelo.js"></script>
 <script src="questionario-familia-professor.js"></script>
@@ -715,7 +715,7 @@ function renderStudentGrid(){
   });
   grid.innerHTML='';
   empty.style.display=list.length?'none':'block';
-  list.forEach(s=>{
+  VersoesAnuais.agrupar(list).forEach(s=>{
     const id=s.identificacao||{};
     // contar respostas preenchidas
     const resps=s.respostas||{};
@@ -734,7 +734,7 @@ function renderStudentGrid(){
           1º Sem.: ${s1}/${total} itens &nbsp;·&nbsp; 2º Sem.: ${s2}/${total} itens
         </span>
       </div>
-      <div class="sc-updated">Atualizado em ${fmtDate(s.updatedAt)||'—'}</div>
+      <div class="sc-updated">Ano: ${esc(s.anoDocumento?String(s.anoDocumento):'não informado')} · Atualizado em ${fmtDate(s.updatedAt)||'—'}</div>
       <div class="sc-actions">
         <button class="btn secondary" style="flex:1;" data-act="edit" data-id="${s.id}">Editar</button>
         <button class="btn ghost" data-act="docx" data-id="${s.id}" title="Exportar DOCX">
@@ -785,7 +785,16 @@ function snpGroup(key, sem){
   </div>`;
 }
 
+function montarAnosDocumento(){
+  if(!window.VersoesAnuais)return;
+  VersoesAnuais.montar({root:document.querySelector('#view-form .form-header').parentElement,auth,db,colecao:()=>db.collection(COLLECTION),identidade:()=>state,obter:()=>state,bloqueado:()=>document.getElementById('btn-save').disabled,abrir:doc=>{
+    state=deepMerge(novoEstado(),{...doc.data(),id:doc.id});
+    const rec={...JSON.parse(JSON.stringify(state)),id:doc.id},idx=allStudents.findIndex(s=>s.id===doc.id);if(idx>=0)allStudents[idx]=rec;else allStudents.push(rec);
+    renderForm();showView('form');
+  }});
+}
 function renderForm(){
+  montarAnosDocumento();
   VinculoAluno.atualizar();
   const s=state;
   const id=s.identificacao;

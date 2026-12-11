@@ -185,7 +185,17 @@
     choose.addEventListener('click',async()=>{if(busy||!valid())return;choose.disabled=true;try{const selected=await BibliotecaAssinaturas.abrir({db,auth,uid:owner,vigente:valid});if(!selected||!valid()||busy)return;if(input.value.trim()&&input.value.trim()!==selected.nome&&!confirm('Usar a assinatura de '+selected.nome+' e substituir o nome deste campo?'))return;estado.assinaturas.imagens[slot]=JSON.parse(JSON.stringify(selected));input.value=selected.nome;input.dispatchEvent(new Event('input',{bubbles:true}));render();}finally{if(valid())choose.disabled=busy;}});
     remove.addEventListener('click',()=>{if(busy||!valid())return;delete estado.assinaturas.imagens[slot];dirty=true;$('save-note').textContent='Alterações ainda não salvas.';render();choose.focus();});input.addEventListener('input',()=>{const a=estado.assinaturas.imagens[slot];if(a&&input.value.trim()!==a.nome){delete estado.assinaturas.imagens[slot];render();}});controls.append(choose,remove,preview);wrap.append(controls);render();
   }
+  let documentoAberto='atual';
+  function montarAnosPEI(){
+    if(!window.VersoesAnuais||!estado||!alunoId)return;
+    VersoesAnuais.montar({root:$('pei-editor'),auth,db,colecao:()=>db.collection('alunos').doc(alunoId).collection('pei'),identidade:()=>estado,obter:()=>({...atual,id:atual?.peiFormulario?documentoAberto:null,peiFormulario:estado}),bloqueado:()=>busy,pei:true,avisoInicial:atual?.peiHtml&&!atual?.peiFormulario?'O PEI importado permanece no histórico. Preencha e salve o formulário para criar versões anuais editáveis.':null,preparar:d=>({...d,peiHtml:conteudo(d.peiFormulario),peiData:new Date().toISOString(),peiComprimido:false}),abrir:doc=>{
+      generation++;documentoAberto=doc.id;atual=doc.data();base=assinatura(atual);estado=criarEstado(perfil,atual.peiFormulario);dirty=false;
+      $('save-note').textContent='PEI de '+VersoesAnuaisModelo.rotulo(atual)+' aberto. Edite e salve para alterar somente esta versão.';
+      $('pei-history-list').replaceChildren();$('pei-legacy-preview').hidden=true;$('pei-legacy-preview').srcdoc='';formulario();
+    }});
+  }
   function formulario() {
+    montarAnosPEI();
     const root=$('form-sections');root.replaceChildren();
     for(const grupo of grupos){
       const section=el('section');section.className='card';section.id=grupo.id;
@@ -229,9 +239,10 @@
       const [student,documento]=await Promise.all([ref.get(),ref.collection('pei').doc('atual').get()]);
       if(token!==generation||user?.uid!==owner)return;
       if(!student.exists||student.data().professorUid!==owner)throw new Error('Aluno não encontrado para esta conta.');
-      const data=documento.exists?documento.data():null;
+      let data=documento.exists?documento.data():null,fallbackId='atual';
+      if(!data){const versions=await ref.collection('pei').get({source:'server'});if(token!==generation||user?.uid!==owner)return;const latest=versions.docs.filter(d=>Number.isInteger(d.data().anoDocumento)&&!d.id.startsWith('versao-')&&d.id!=='atual').sort((a,b)=>b.data().anoDocumento-a.data().anoDocumento)[0];if(latest){data=latest.data();fallbackId=latest.id;}}
       if(data?.peiFormulario && data.peiFormulario.schemaVersion!==1)throw new Error('Este PEI usa uma versão de formulário diferente. Nenhuma alteração foi feita.');
-      alunoId=id;perfil=student.data();atual=data;base=assinatura(data);
+      alunoId=id;perfil=student.data();atual=data;documentoAberto=data?.documentoAnualId||fallbackId;base=assinatura(data);
       estado=criarEstado(perfil,data?.peiFormulario);dirty=false;
       $('form-title').textContent='PEI — '+(perfil.nome||'Aluno');
       $('save-note').textContent=data?.peiFormulario?'PEI carregado. Edite os campos e clique em Salvar.':'Preencha o formulário. O salvamento é feito pelo botão Salvar.';
@@ -267,23 +278,24 @@
     if(!estado.identificacao.nome.trim()){erro('Informe o nome do aluno.');$('field-identificacao-nome').focus();return;}
     if(!dirty&&atual?.peiFormulario){$('save-note').textContent='Nenhuma alteração para salvar.';return;}
     const token=generation,owner=user.uid,id=alunoId,data=JSON.parse(JSON.stringify(estado)),expected=base;
-    const studentRef=db.collection('alunos').doc(id), ref=studentRef.collection('pei').doc('atual');
+    const studentRef=db.collection('alunos').doc(id), ref=studentRef.collection('pei').doc(documentoAberto),mirror=studentRef.collection('pei').doc('atual');
     const backupRef=studentRef.collection('pei').doc('versao-'+Date.now()+'-'+crypto.randomUUID());
     setBusy(true);erro();$('save-note').textContent='Salvando PEI e preservando a versão anterior…';
     try{
-      const payload={peiFormulario:data,peiHtml:conteudo(data),peiComprimido:false,peiData:new Date().toISOString(),peiNomeArquivo:'PEI preenchido no formulário',professorUid:owner};
+      const payload={...(atual||{}),peiFormulario:data,peiHtml:conteudo(data),peiComprimido:false,peiData:new Date().toISOString(),peiNomeArquivo:'PEI preenchido no formulário',professorUid:owner};
       AssinaturasAdicionais.validarDocumento(payload);
       await db.runTransaction(async transaction=>{
-        const [student,previous]=await Promise.all([transaction.get(studentRef),transaction.get(ref)]);
+        const [student,previous,current]=await Promise.all([transaction.get(studentRef),transaction.get(ref),transaction.get(mirror)]);
         if(token!==generation||user?.uid!==owner)throw new Error('A sessão ou o aluno mudou. Reabra o PEI para continuar.');
         if(!student.exists||student.data().professorUid!==owner)throw new Error('Este aluno não está mais vinculado à sua conta.');
         const old=previous.exists?previous.data():null;
         if(assinatura(old)!==expected)throw new Error('O PEI foi alterado em outra aba ou sessão. Seu texto continua nesta tela: copie as alterações antes de reabrir o documento.');
         if(old)transaction.set(backupRef,old);
         transaction.set(ref,payload,{merge:true});
+        if(documentoAberto!=='atual'&&current.exists&&current.data().documentoAnualId===documentoAberto)transaction.set(mirror,payload);
       });
       if(token!==generation||user?.uid!==owner)return;
-      atual={...(atual||{}),...payload};base=assinatura(atual);dirty=false;
+      atual={...(atual||{}),...payload};base=assinatura(atual);dirty=false;montarAnosPEI();
       $('legacy-note').hidden=true;$('save-note').textContent='PEI salvo com sucesso. A versão anterior, quando existente, foi preservada no histórico.';
     }catch(error){if(token===generation){erro(error.code==='permission-denied'?'Sem permissão para salvar o PEI e seu histórico. Nenhum salvamento parcial foi aplicado. Confira as regras com o responsável pelo Firebase.':error.message||'Não foi possível salvar.');$('save-note').textContent='Não salvo. Seu preenchimento permanece nesta tela.';}}
     finally{if(token===generation)setBusy(false);}

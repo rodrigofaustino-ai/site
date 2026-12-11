@@ -7,7 +7,10 @@
   function selecionar(docs, alunoId, nome) {
     if (!alunoId) return {tipo: 'sem-id'};
     const vinculados = docs.filter(doc => doc.data().alunoId === alunoId);
-    if (vinculados.length > 1) return {tipo: 'ambiguo'};
+    if (vinculados.length > 1) {
+      if(vinculados.some(d=>Number.isInteger(d.data().anoDocumento)))return {tipo:'versoes',docs:vinculados};
+      return {tipo:'ambiguo'};
+    }
     if (vinculados.length === 1) return {tipo: 'existente', doc: vinculados[0]};
     const antigos = docs.filter(doc => normalizar(nome) && !doc.data().alunoId &&
       normalizar(doc.data().identificacao?.nome||doc.data().identificacao?.nomeAluno) === normalizar(nome));
@@ -72,6 +75,7 @@
       const snapshot = await opcoes.carregar();
       if(token!==geracao||!opcoes.vigente())return;
       const resultado = selecionar(snapshot.docs, alunoId, nome);
+      if(resultado.tipo==='versoes'){const selected=await VersoesAnuais.escolher(resultado.docs);if(selected&&token===geracao&&opcoes.vigente())opcoes.existente(selected,alunoId);return;}
       if (resultado.tipo === 'ambiguo') {
         opcoes.avisar('Há mais de um documento candidato. Nenhum foi aberto ou vinculado automaticamente. Confira os documentos na lista.');
         return;

@@ -1,0 +1,59 @@
+// Acrescente DENTRO de match /databases/{database}/documents no projeto salamulti.
+// Preserve as demais regras. Exclusivo da conta administrativa do Rodrigo.
+match /turmasOrganizacao/{uid}/configuracao/{configuracao} {
+  function administradorTurmas() {
+    return request.auth != null && uid == 'xF20nknLCsZxk0giHFso8NqV8KH3'
+      && request.auth.uid == uid && request.auth.token.email == 'rodrigofaustino@gmail.com';
+  }
+  function alunoTurmaValido(a, chave) {
+    return !(chave in a) || (a[chave] is string && a[chave].size() > 0
+      && a[chave].size() <= 1500 && a[chave].matches('[^/]+'));
+  }
+  function turmaValida() {
+    let d = request.resource.data;
+    let a = d.alunos;
+    return d.keys().hasAll(['alunos','versao','atualizadoEm'])
+      && d.keys().hasOnly(['alunos','versao','atualizadoEm'])
+      && configuracao == 'atual'
+      && d.versao is int && d.versao > 0 && d.versao <= 1000000
+      && d.atualizadoEm == request.time && a is map
+      && a.keys().hasOnly(['A1', 'A2', 'A3', 'B4', 'B5', 'B6', 'C1', 'C2', 'C3', 'D4', 'D5', 'D6', 'E1', 'E2', 'E3', 'F4', 'F5', 'F6', 'G1', 'G2', 'G3', 'H4', 'H5', 'H6'])
+      && a.values().toSet().size() == a.size()
+      && alunoTurmaValido(a, 'A1')
+      && alunoTurmaValido(a, 'A2')
+      && alunoTurmaValido(a, 'A3')
+      && alunoTurmaValido(a, 'B4')
+      && alunoTurmaValido(a, 'B5')
+      && alunoTurmaValido(a, 'B6')
+      && alunoTurmaValido(a, 'C1')
+      && alunoTurmaValido(a, 'C2')
+      && alunoTurmaValido(a, 'C3')
+      && alunoTurmaValido(a, 'D4')
+      && alunoTurmaValido(a, 'D5')
+      && alunoTurmaValido(a, 'D6')
+      && alunoTurmaValido(a, 'E1')
+      && alunoTurmaValido(a, 'E2')
+      && alunoTurmaValido(a, 'E3')
+      && alunoTurmaValido(a, 'F4')
+      && alunoTurmaValido(a, 'F5')
+      && alunoTurmaValido(a, 'F6')
+      && alunoTurmaValido(a, 'G1')
+      && alunoTurmaValido(a, 'G2')
+      && alunoTurmaValido(a, 'G3')
+      && alunoTurmaValido(a, 'H4')
+      && alunoTurmaValido(a, 'H5')
+      && alunoTurmaValido(a, 'H6');
+  }
+  allow get: if administradorTurmas();
+  allow list, delete: if false;
+  allow create: if administradorTurmas() && turmaValida() && request.resource.data.versao == 1;
+  allow update: if administradorTurmas() && turmaValida()
+    && request.resource.data.versao == resource.data.versao + 1;
+}
+
+// Leitura das organizações antigas somente para recuperar a última organização salva.
+match /turmasOrganizacao/{uid}/semanas/{semana} {
+  allow list: if request.auth != null && request.auth.uid == uid
+    && uid == 'xF20nknLCsZxk0giHFso8NqV8KH3'
+    && request.auth.token.email == 'rodrigofaustino@gmail.com';
+}
