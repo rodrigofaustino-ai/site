@@ -179,13 +179,13 @@
     if(options.cabecalhoImagem==='modelos/folha-timbrada-cabecalho.png'){const response=await fetch(options.cabecalhoImagem);if(!response.ok)throw Error('Cabeçalho da folha timbrada indisponível.');const bytes=new Uint8Array(await response.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);headerHtml='<p data-srm-logo-primeira="true"><img src="data:image/png;base64,'+btoa(binary)+'" width="432" height="93" alt="Prefeitura Municipal de Cambé"></p>';}
     const cabecalho=clean(headerHtml),logo=cabecalho.querySelector('img').getAttribute('src');
     for(const img of [...root.querySelectorAll('img')]){
-      if(img.getAttribute('src')===logo||/prefeitura municipal/i.test(img.alt||'')||img.closest('[data-srm-logo-primeira]')){
+      if(img.closest('[data-srm-logo-primeira]')||(!options.preservarTamanhos&&(img.getAttribute('src')===logo||/prefeitura municipal/i.test(img.alt||'')))){
         const p=img.closest('p');img.remove();if(p&&!p.textContent.trim()&&!p.querySelector('img,table'))p.remove();
       }
     }
     root.prepend(cabecalho.firstElementChild);
     window.AssinaturasDocumentos?.datarHtml(root);
-    for(const img of root.querySelectorAll('img[alt*="Prefeitura Municipal"]')){if(!img.closest('p')){const p=document.createElement('p');img.replaceWith(p);p.append(img);}img.closest('p').setAttribute('data-srm-logo-primeira','true');}
+    if(!options.preservarTamanhos)for(const img of root.querySelectorAll('img[alt*="Prefeitura Municipal"]')){if(!img.closest('p')){const p=document.createElement('p');img.replaceWith(p);p.append(img);}img.closest('p').setAttribute('data-srm-logo-primeira','true');}
     await Promise.all(Array.from(root.querySelectorAll('img')).map(async img => {
       if (!/^data:image\/(png|jpeg|gif);base64,/i.test(img.getAttribute('src') || '')) {img.replaceWith(document.createTextNode(img.alt || '[Imagem não incorporada]'));return;}
       try {if (img.decode) await img.decode();} catch (_) {}

@@ -1,7 +1,7 @@
 {
   "versao": "etapa-106",
   "site": "https://saladerecursos.netlify.app/",
-  "commit_fonte": "c625548360e98c082ef42a815c82a1e4d1ed460d",
+  "commit_fonte": "c62c818702968260c3068fa54178b3806de9bc9d",
   "preparado_em": "2026-12-11",
   "arquivos_sha256": {
     "GUIA-ALERTAS-FREQUENCIA-FIREBASE.txt": "e765ef6fc374aee6579827af81b296f18be392040aae4697f1013ef4f11f8d31",
@@ -91,7 +91,7 @@
     "excluir-aluno.js": "70601ecac394ecfcc567e0c8b37d95be85bac5f4276f241932af981cfc635178",
     "exportacao-lote-modelo.js": "172a62d88cb51ebaf74b67feb3db6d1bf6f010a1a2984cdfa4422550bbfd58d2",
     "exportacao-lote-worker.js": "eaf165181fc3776d9bcd38865ad8a5839287eebbe1ca405702da95eedb899d6b",
-    "exportacao.js": "5c2758a3faf7deb836898238301e2080f473c9b5eb87ebbb596bc5ba4b7d8544",
+    "exportacao.js": "30e4ad4b3fee6ad3b0e9273bcac537911e64d2d70d8a853a3922ef8b401c88a7",
     "exportar-documentos.css": "364a4fa76bcf018f270fec5ae78b947cef44aed63d91abfa55e5146bdc63efe2",
     "exportar-documentos.js": "234a3274dc0df4d93265d6806e53bdfaac1c9f15989a034c93aff8599210a055",
     "ficha-visual.css": "3e6c1b6e57b5184091baba8b56691274491e1627dc4fae04f51303367b8217ee",
