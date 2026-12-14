@@ -72,7 +72,7 @@
     $('form-sections').querySelectorAll('input,textarea,.pei-ai button,.pei-metas button,.pei-assinatura-controls button,.assinaturas-adicionais button').forEach(field=>field.disabled=value||field.dataset.loading==='true');
     $('pei-history-list').querySelectorAll('button').forEach(button=>button.disabled=value);
     $('student-grid').querySelectorAll('button').forEach(button=>button.disabled=value);
-    $('student-grid').querySelectorAll('.versoes-anuais-cartao select').forEach(select=>{select.disabled=value;const del=select.closest('.student-card').querySelector('[data-pei-excluir]');if(del)del.disabled=value||select.value!=='atual';});
+    $('student-grid').querySelectorAll('.versoes-anuais-cartao select').forEach(select=>{select.disabled=value;const del=select.closest('.student-card').querySelector('[data-pei-excluir]');if(del)del.disabled=value;});
     $('peiNovo').disabled=value;$('search-input').disabled=value;$('peiListaAtualizar').disabled=value;
   }
   function adicionarMetasAoPei(wrap,input) {
@@ -189,7 +189,7 @@
   let documentoAberto='atual';
   function montarAnosPEI(){
     if(!window.VersoesAnuais||!estado||!alunoId)return;
-    VersoesAnuais.montar({root:$('pei-editor'),auth,db,colecao:()=>db.collection('alunos').doc(alunoId).collection('pei'),identidade:()=>estado,obter:()=>({...atual,id:atual?.peiFormulario?documentoAberto:null,peiFormulario:estado}),bloqueado:()=>busy,pei:true,avisoInicial:atual?.peiHtml&&!atual?.peiFormulario?'O PEI importado permanece no histórico. Preencha e salve o formulário para criar versões anuais editáveis.':null,preparar:d=>({...d,peiHtml:conteudo(d.peiFormulario),peiData:new Date().toISOString(),peiComprimido:false}),abrir:doc=>{
+    VersoesAnuais.montar({root:$('pei-editor'),auth,db,colecao:()=>db.collection('alunos').doc(alunoId).collection('pei'),identidade:()=>estado,definirAno:ano=>{atual={...(atual||{}),anoDocumento:ano};dirty=true;},obter:()=>({...atual,id:atual?.peiFormulario?documentoAberto:null,peiFormulario:estado}),bloqueado:()=>busy,pei:true,alunoId,excluido:()=>{dirty=false;$('btn-back-list').click();},avisoInicial:atual?.peiHtml&&!atual?.peiFormulario?'O PEI importado permanece no histórico. Preencha e salve o formulário para criar versões anuais editáveis.':null,preparar:d=>({...d,peiHtml:conteudo(d.peiFormulario),peiData:new Date().toISOString(),peiComprimido:false}),abrir:doc=>{
       generation++;documentoAberto=doc.id;atual=doc.data();base=assinatura(atual);estado=criarEstado(perfil,atual.peiFormulario);dirty=false;
       $('save-note').textContent='PEI de '+VersoesAnuaisModelo.rotulo(atual)+' aberto. Edite e salve para alterar somente esta versão.';
       $('pei-history-list').replaceChildren();$('pei-legacy-preview').hidden=true;$('pei-legacy-preview').srcdoc='';formulario();
@@ -278,6 +278,7 @@
   async function salvar() {
     if(busy||!user||!alunoId||!estado)return;
     if(!estado.identificacao.nome.trim()){erro('Informe o nome do aluno.');$('field-identificacao-nome').focus();return;}
+    if(!atual?.peiFormulario&&!VersoesAnuaisModelo.ano(atual?.anoDocumento)){erro('Informe o ano do documento antes de salvar.');$('anoDocumentoNovo')?.focus();return;}
     if(!dirty&&atual?.peiFormulario){$('save-note').textContent='Nenhuma alteração para salvar.';return;}
     const token=generation,owner=user.uid,id=alunoId,data=JSON.parse(JSON.stringify(estado)),expected=base;
     const studentRef=db.collection('alunos').doc(id), ref=studentRef.collection('pei').doc(documentoAberto),mirror=studentRef.collection('pei').doc('atual');
@@ -304,6 +305,7 @@
   }
   async function exportar(format) {
     if(busy||!estado)return;
+    if(!atual?.peiFormulario&&!VersoesAnuaisModelo.ano(atual?.anoDocumento)){erro('Informe o ano do documento antes de exportar.');$('anoDocumentoNovo')?.focus();return;}
     if(!await DataEmissao.solicitar()||busy||!estado)return;
     const data=JSON.parse(JSON.stringify(estado));setBusy(true);erro();
     try{
@@ -444,28 +446,20 @@
     }catch(error){if(vigente()){$('pei-list-status').textContent='Não foi possível exportar. '+(error?.message||'Tente novamente.');erro($('pei-list-status').textContent);}}
     finally{if(vigente())setBusy(false);}
   }
-  async function excluirPeiAtual(student){
-    if(busy||!user||$('pei-list').hidden||!student.peiLista?.existe)return;
-    const owner=user.uid,token=generation,expected=assinatura(student.peiLista.data),vigente=()=>contextoLista(owner,token);
-    if(!window.confirm('Excluir o PEI atual de '+(student.nome||'este aluno')+'?\n\nSomente este documento será apagado. O cadastro do aluno no Diário, os outros documentos e as versões anteriores do PEI serão mantidos. Não será possível recuperar esta versão atual pelo site.'))return;
-    if(!vigente())return;let concluido=false;setBusy(true);erro();$('pei-list-status').textContent='Excluindo somente o PEI atual…';
-    try{
-      const parent=db.collection('alunos').doc(student.id),ref=parent.collection('pei').doc('atual');
-      await db.runTransaction(async tx=>{
-        const [aluno,saved]=await Promise.all([tx.get(parent),tx.get(ref)]);
-        if(!vigente())throw new Error('A sessão mudou.');
-        if(!aluno.exists||aluno.data().professorUid!==owner)throw new Error('Este aluno não está mais vinculado à sua conta.');
-        if(!saved.exists)return;
-        if(assinatura(saved.data())!==expected)throw new Error('O PEI mudou em outra sessão. Atualize a lista e confira antes de excluir.');
-        tx.delete(ref);
-      });
-      if(!vigente())return;student.peiLista={existe:false,data:null};lista();concluido=true;
-      $('pei-list-status').textContent='PEI atual excluído. O aluno continua no Diário e as versões anteriores foram mantidas. O documento foi retirado da lista. Para criar outro PEI ou consultar versões anteriores, use Novo PEI / Consultar histórico.';
-    }catch(error){if(vigente()){$('pei-list-status').textContent=error?.code==='permission-denied'?'Sem permissão para excluir este PEI.':error?.message?.includes('mudou')?error.message:'Não foi possível confirmar a exclusão. Atualize a lista para conferir antes de tentar novamente.';erro($('pei-list-status').textContent);}}
-    finally{if(vigente()){setBusy(false);if(concluido)($('student-grid').querySelector('button')||$('peiNovo')).focus();}}
+  async function excluirPeiAtual(student,documentoId='atual'){
+    if(busy||!user||$('pei-list').hidden)return;
+    const documento=student.peiDocs?.find(d=>d.id===documentoId)||{id:'atual',data:student.peiLista.data};
+    const owner=user.uid,token=generation,vigente=()=>contextoLista(owner,token);
+    if(!window.confirm('Excluir o PEI de '+VersoesAnuaisModelo.rotulo(documento.data)+' de '+(student.nome||'este aluno')+'?\n\nO cadastro no Diário e os documentos dos outros anos serão mantidos. Esta ação não pode ser desfeita.'))return;
+    if(!vigente())return;setBusy(true);erro();$('pei-list-status').textContent='Excluindo o PEI do ano escolhido…';
+    try{await VersoesAnuaisServico.excluir({db,colecao:db.collection('alunos').doc(student.id).collection('pei'),uid:owner,id:documento.id,anoEsperado:documento.data.anoDocumento,vigente,pei:true,alunoId:student.id});if(vigente()){setBusy(false);await carregarLista();$('pei-list-status').textContent='PEI do ano escolhido excluído. Os documentos dos outros anos foram mantidos.';}}
+    catch(e){if(vigente()){$('pei-list-status').textContent=e.message||'Não foi possível confirmar a exclusão.';erro($('pei-list-status').textContent);}}
+    finally{if(vigente())setBusy(false);}
   }
+
   function lista() {
     const q=$('search-input').value.toLocaleLowerCase('pt-BR'),root=$('student-grid');root.replaceChildren();
+    VersoesAnuais.base2026({antes:root,auth,db,colecoes:async uid=>{const snap=await db.collection('alunos').where('professorUid','==',uid).get({source:'server'});return snap.docs.map(d=>db.collection('alunos').doc(d.id).collection('pei'));},atualizar:carregarLista});
     AlunosSerie.montar($('student-grid').parentElement,'filtro-pei-salvos',lista,'todos');$('student-grid').before($('filtro-pei-salvos'));
     for(const student of AlunosSerie.aplicar(alunos,'filtro-pei-salvos').filter(p=>(p.nome+' '+(p.escola||'')).toLocaleLowerCase('pt-BR').includes(q)&&p.peiLista?.existe)){
       const saved=student.peiLista?.existe,card=el('article');card.className='student-card';card.dataset.alunoId=student.id;card.append(el('h2',student.nome||'Aluno sem nome'),el('p',(student.escola||'Escola não informada')+' · '+(student.turma||'Turma não informada')));
@@ -477,10 +471,10 @@
       if(saved){
         const menu=el('details'),summary=el('summary','▤');menu.className='pei-export-menu';summary.setAttribute('aria-label','Exportar PEI de '+(student.nome||'Aluno'));summary.title='Exportar PEI';menu.append(summary);const options=el('div');options.className='pei-export-options';menu.append(options);actions.append(menu);
         for(const format of ['docx','odt']){const exp=el('button','Exportar '+format.toUpperCase());exp.type='button';exp.className='btn secondary';exp.disabled=busy;exp.dataset.peiExportar=format;exp.addEventListener('click',()=>exportarLista(student,format,selecionado));options.append(exp);}
-        const del=el('button','🗑');del.title='Excluir PEI';del.setAttribute('aria-label','Excluir PEI de '+(student.nome||'Aluno'));del.type='button';del.className='btn pei-list-delete';del.disabled=busy;del.dataset.peiExcluir=student.id;del.addEventListener('click',()=>excluirPeiAtual(student));actions.append(del);
+        const del=el('button','🗑');del.title='Excluir PEI';del.setAttribute('aria-label','Excluir PEI de '+(student.nome||'Aluno'));del.type='button';del.className='btn pei-list-delete';del.disabled=busy;del.dataset.peiExcluir=student.id;del.addEventListener('click',()=>excluirPeiAtual(student,selecionado));actions.append(del);
       }
       if(student.arquivado===true)card.append(el('p','Cadastro arquivado no Diário'));
-      seletorAno.onchange=()=>{selecionado=seletorAno.value;const del=card.querySelector('[data-pei-excluir]');if(del)del.disabled=busy||selecionado!=='atual';};card.append(actions);const delAno=card.querySelector('[data-pei-excluir]');if(delAno)delAno.disabled=busy||selecionado!=='atual';root.append(card);
+      seletorAno.onchange=()=>{selecionado=seletorAno.value;const del=card.querySelector('[data-pei-excluir]');if(del)del.disabled=busy;};card.append(actions);const delAno=card.querySelector('[data-pei-excluir]');if(delAno)delAno.disabled=busy;root.append(card);
     }
     if(!root.children.length)root.append(el('p','Nenhum PEI salvo encontrado. Para iniciar um documento ou consultar versões anteriores, use Novo PEI / Consultar histórico.'));
   }

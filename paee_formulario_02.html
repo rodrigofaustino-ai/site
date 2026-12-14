@@ -313,7 +313,7 @@
 <script src="exportacao.js"></script>
 <script src="alunos-serie.js"></script><script src="filtros-formularios.js"></script><link rel="stylesheet" href="alunos-navegacao.css">
 <script src="checklist-exportacao.js"></script>
-<script src="versoes-anuais-modelo.js"></script><script src="versoes-anuais-servico.js"></script><link rel="stylesheet" href="versoes-anuais.css?v=111"><script src="versoes-anuais.js?v=111"></script><script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
+<script src="versoes-anuais-modelo.js?v=112"></script><script src="versoes-anuais-servico.js?v=112"></script><link rel="stylesheet" href="versoes-anuais.css?v=112"><script src="versoes-anuais.js?v=112"></script><script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="vinculo-aluno.css">
 <script src="firebase-producao.js"></script>
 <link rel="stylesheet" href="orientacoes-preenchimento.css">
@@ -844,6 +844,7 @@ function listenStudents(){
 }
 
 async function saveStudent(){
+  if(!state.id&&!VersoesAnuaisModelo.ano(state.anoDocumento)){showToast('Informe o ano do documento antes de salvar.');document.getElementById('anoDocumentoNovo')?.focus();return;}
   try{AssinaturasAdicionais.grupos(state.assinaturasAdicionais);AssinaturasAdicionais.validarDocumento(state);}catch(error){showToast(error.message);return;}
   if(!firebaseReady){ showToast('Firebase não configurado — veja firebaseConfig no código.'); return; }
   if(!state.identificacao.nome.trim()){
@@ -883,7 +884,9 @@ async function saveStudent(){
 async function deleteStudent(id){
   if(!firebaseReady) return;
   try{
-    await db.collection(COLLECTION).doc(id).delete();
+    const owner=auth.currentUser?.uid,doc=allStudents.find(d=>d.id===id);if(!owner||!doc)throw Error('Reabra a lista antes de excluir.');
+    await VersoesAnuaisServico.excluir({db,colecao:db.collection(COLLECTION),uid:owner,id,anoEsperado:doc.anoDocumento,vigente:()=>auth.currentUser?.uid===owner});
+    allStudents=allStudents.filter(d=>d.id!==id);renderStudentGrid();
     showToast('Plano excluído.');
   }catch(e){
     console.error(e);
@@ -926,6 +929,7 @@ function renderStudentGrid(){
     const escola=(s.identificacao?.escolaRegular||'').toLowerCase();
     return nome.includes(q) || escola.includes(q);
   });
+  VersoesAnuais.base2026({antes:grid,auth,db,colecoes:async()=>[db.collection(COLLECTION)],atualizar:async()=>{const owner=auth.currentUser?.uid,snap=await db.collection(COLLECTION).where('professorUid','==',owner).get({source:'server'});if(auth.currentUser?.uid!==owner)return;allStudents=snap.docs.map(d=>({...d.data(),id:d.id}));renderStudentGrid();}});
   grid.innerHTML='';
   empty.style.display = list.length ? 'none' : 'block';
   VersoesAnuais.paraLista(list,allStudents).forEach(s=>{
@@ -981,6 +985,8 @@ document.getElementById('student-grid').addEventListener('click', e=>{
     exportDOCX(temp);
   }else if(btn.dataset.act==='del'){
     deleteTargetId = id;
+    document.querySelector('#modal-backdrop h3').textContent='Excluir documento de '+VersoesAnuaisModelo.rotulo(rec)+'?';
+    document.querySelector('#modal-backdrop p').textContent='Somente o documento escolhido de '+(rec.identificacao?.nome||'este aluno')+' será excluído. O cadastro e os documentos dos outros anos serão mantidos. Esta ação não pode ser desfeita.';
     document.getElementById('modal-backdrop').classList.add('show');
   }
 });
@@ -1109,7 +1115,7 @@ function checkboxGroupHTML(name, options, currentArr){
 
 function montarAnosDocumento(){
   if(!window.VersoesAnuais)return;
-  VersoesAnuais.montar({root:document.querySelector('#view-form .form-header').parentElement,auth,db,colecao:()=>db.collection(COLLECTION),identidade:()=>state,obter:()=>state,bloqueado:()=>document.getElementById('btn-save').disabled,abrir:doc=>{
+  VersoesAnuais.montar({root:document.querySelector('#view-form .form-header').parentElement,auth,db,colecao:()=>db.collection(COLLECTION),identidade:()=>state,obter:()=>state,definirAno:ano=>{state.anoDocumento=ano;},bloqueado:()=>document.getElementById('btn-save').disabled,excluido:()=>{allStudents=allStudents.filter(d=>d.id!==state.id);showView('list');},abrir:doc=>{
     state=deepMerge(novoEstado(),{...doc.data(),id:doc.id});
     const rec={...JSON.parse(JSON.stringify(state)),id:doc.id},idx=allStudents.findIndex(s=>s.id===doc.id);if(idx>=0)allStudents[idx]=rec;else allStudents.push(rec);
     renderForm();showView('form');
@@ -1472,6 +1478,7 @@ function bindNavScroll(){
 /* ========================= DOCX EXPORT ========================= */
 
 async function exportDOCX(s, formato='docx'){
+  if(!window.SRMExportacaoWorker&&!s.id&&!VersoesAnuaisModelo.ano(s.anoDocumento)){showToast('Informe o ano do documento antes de exportar.');document.getElementById('anoDocumentoNovo')?.focus();return;}
   if(!await DataEmissao.solicitar())return;
   const checklistUser=auth?.currentUser,checklistAluno=s.alunoId;
 

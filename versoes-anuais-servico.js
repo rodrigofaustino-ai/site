@@ -8,4 +8,47 @@ if(archive){if(!snaps[2].exists)tx.set(archive,{...old,anoDocumento:anterior,fam
 tx.set(dest,payload);
 if(pei){const current=origem.id==='atual'?old:snaps.at(-1)?.data();if(!current||novo>=(M.ano(current.anoDocumento)||anterior))tx.set(mirror,payload);}
 result={id,data:()=>payload};});const confirmed=await dest.get({source:'server'});if(!confirmed.exists)throw Error('Não foi possível confirmar a criação. Reabra a lista de anos antes de tentar novamente.');return confirmed;}
-window.VersoesAnuaisServico=Object.freeze({idAno,criar});})();
+async function excluir({colecao,db,uid,id,anoEsperado,vigente,pei=false,alunoId=null}){
+ if(!uid||!id||!vigente())throw Error('A sessão mudou. Reabra o documento.');
+ const source=colecao.doc(id),mirror=pei&&id!=='atual'?colecao.doc('atual'):null,parent=pei?db.collection('alunos').doc(alunoId):null;let removidos=[];
+ await db.runTransaction(async tx=>{
+  const [snap,atual,aluno]=await Promise.all([tx.get(source),mirror?tx.get(mirror):null,parent?tx.get(parent):null]);
+  if(!vigente())throw Error('A sessão mudou.');
+  if(parent&&(!aluno.exists||aluno.data().professorUid!==uid))throw Error('Aluno sem acesso para esta conta.');
+  if(!snap.exists)return;const d=snap.data();if(d.professorUid!==uid)throw Error('Documento sem acesso para esta conta.');
+  if(M.ano(d.anoDocumento)!==M.ano(anoEsperado))throw Error('O ano do documento mudou. Atualize a lista antes de excluir.');
+  const refs=[source];
+  if(pei&&id==='atual'&&/^anual-[a-f0-9]{64}$/.test(d.documentoAnualId||'')){
+   const ref=colecao.doc(d.documentoAnualId),alias=await tx.get(ref);
+   if(alias.exists){if(alias.data().professorUid!==uid||M.ano(alias.data().anoDocumento)!==M.ano(d.anoDocumento))throw Error('O vínculo anual mudou. Atualize a lista.');refs.push(ref);}
+  }
+  if(atual?.exists&&atual.data().documentoAnualId===id){if(atual.data().professorUid!==uid||M.ano(atual.data().anoDocumento)!==M.ano(d.anoDocumento))throw Error('O vínculo anual mudou. Atualize a lista.');refs.push(mirror);}
+  if(!vigente())throw Error('A sessão mudou.');for(const ref of refs)tx.delete(ref);removidos=refs.map(r=>r.id);
+ });return removidos;
+}
+const limiteBase2026=Date.parse('2026-12-14T13:58:30Z');
+function existenteBase2026(d){if(d.anoBase2026)return false;const raw=d.createdAt||d.peiData||d.updatedAt;const data=raw?.toDate?.()||(typeof raw==='string'?new Date(raw):Number.isFinite(raw?.seconds)?new Date(raw.seconds*1000):Number.isFinite(raw?._seconds)?new Date(raw._seconds*1000):typeof raw==='number'?new Date(raw):null);return !data||!Number.isFinite(data.getTime())||data.getTime()<=limiteBase2026;}
+async function definirBase2026({db,colecoes,uid,vigente}){
+ const resultado={alterados:0,ignorados:0,ocorrencias:[]};
+ for(const colecao of colecoes){
+  if(!vigente())throw Error('A sessão mudou.');const snap=await colecao.where('professorUid','==',uid).get({source:'server'});
+  const docs=snap.docs.slice().sort((a,b)=>(a.id==='atual'?1:0)-(b.id==='atual'?1:0)),movidos=new Map();
+  for(const doc of docs){if(!vigente())throw Error('A sessão mudou.');const d=doc.data();if(d.professorUid!==uid)throw Error('Documento sem acesso.');if(!existenteBase2026(d)&&!movidos.has(d.documentoAnualId)){resultado.ignorados++;continue;}
+   const canonical=await idAno(M.familia({...d,id:doc.id}),2026),destino=/^anual-[a-f0-9]{64}$/.test(doc.id)&&doc.id!==canonical?await idAno('base-2026:'+doc.id,2026):doc.id;
+   try{const alterou=await db.runTransaction(async tx=>{
+    const ref=colecao.doc(doc.id),fresh=await tx.get(ref),target=destino===doc.id?null:await tx.get(colecao.doc(destino));
+    if(!vigente())throw Error('A sessão mudou.');if(!fresh.exists)return;const atual=fresh.data();
+    if(atual.professorUid!==uid||!existenteBase2026(atual)&&!movidos.has(atual.documentoAnualId))return;
+    if(JSON.stringify(atual)!==JSON.stringify(d))throw Error('O documento mudou durante a atualização. Reabra a lista e tente novamente.');
+    if(target?.exists)throw Error('Já existe uma cópia de 2026 com este identificador; nenhum conteúdo foi substituído.');
+    const data=existenteBase2026(atual)?{...atual,anoDocumento:2026,anoBase2026:{anoAnterior:M.ano(atual.anoDocumento),idAnterior:doc.id,definidoEm:firebase.firestore.FieldValue.serverTimestamp()}}:{...atual};
+    if(destino!==doc.id){data.familiaDocumento=M.familia({...d,id:doc.id});if(Object.hasOwn(data,'id'))data.id=destino;}
+    if(movidos.has(data.documentoAnualId))data.documentoAnualId=movidos.get(data.documentoAnualId);
+    tx.set(colecao.doc(destino),data);if(destino!==doc.id)tx.delete(ref);return true;
+   });if(alterou){if(destino!==doc.id)movidos.set(doc.id,destino);resultado.alterados++;}else resultado.ignorados++;}
+   catch(e){resultado.ocorrencias.push(doc.id+': '+e.message);}
+  }
+ }
+ return resultado;
+}
+window.VersoesAnuaisServico=Object.freeze({idAno,criar,excluir,definirBase2026,existenteBase2026});})();

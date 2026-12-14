@@ -2,3 +2,5 @@
 .versoes-anuais button{white-space:normal;max-width:100%}.versoes-anuais label{min-width:0;max-width:100%}.versoes-anuais select{max-width:100%}.versoes-anuais-dialog input{min-width:0;max-width:100%}
 
 .versoes-anuais-cartao{display:grid;gap:6px;font-size:13px;font-weight:600;margin:10px 0;color:#234c41}.versoes-anuais-cartao select{width:100%;min-width:0;padding:9px;border:1px solid #abcbbd;border-radius:8px;background:white;color:#234c41;font:inherit}
+
+.versoes-anuais input[type=number]{font:inherit;padding:9px 12px;border:1px solid #abcbbd;border-radius:8px;background:white;width:130px;max-width:100%}

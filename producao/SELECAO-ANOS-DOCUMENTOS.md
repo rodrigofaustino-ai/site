@@ -2,7 +2,7 @@
 
 PAEE, PEI, Diagnóstica e Relatório passam a exibir Ano do documento no cartão do aluno. A seleção abre a versão escolhida, preservando todas as outras. PAEE/Diagnóstica/Relatório atualizam também os metadados e os destinos das ações do cartão. O seletor oferece as versões do aluno mesmo quando a lista está filtrada por série. Os anos não informados permanecem identificados, sem usar a data de atualização para presumir um ano.
 
-O PEI consulta as versões anuais na lista, evitando repetir o espelho atual. O ano escolhido dirige a abertura e a exportação no cartão. A exclusão de PEI atual permanece disponível somente para essa opção; para versões anteriores, usa-se o histórico existente dentro da ficha.
+O PEI consulta as versões anuais na lista, evitando repetir o espelho atual. O ano escolhido dirige a abertura e a exportação no cartão. A exclusão usa o ano selecionado. Quando corresponde à cópia atual do PEI, remove também o vínculo correspondente, preservando os documentos dos outros anos.
 
 Exportar Documentos oferece Ano para exportar, Todos os anos e Ano não informado. O ano vigente é a seleção inicial quando existe na lista; se não existe, são exibidos todos. Todos os documentos exibidos reúne as versões vinculadas, em arquivos distintos. Documentos legados sem vínculo continuam exigindo confirmação individual para evitar misturar homônimos. A geração relê os registros e revalida o vínculo/ano, limita o lote expandido a 100 arquivos e utiliza nomes únicos. Pacote de transferência mantém todos os anos conforme sua finalidade.
 
