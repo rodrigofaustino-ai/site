@@ -4,8 +4,8 @@ const root=path.resolve(__dirname,'..'),out='/workspace/entregas/questionario-fa
 function mock(){
  const token='A'.repeat(43),store={},reads=[];window.__familia={store,reads,deny:false};
  store['convitesFamilia/'+token]={professorUid:'professor-ficticio',alunoId:'estudante-ficticio',apelido:'Estudante (exemplo)',periodo:'Ano letivo (exemplo)',versao:3,ativa:true,expiraEm:{toDate:()=>new Date(Date.now()+86400000)}};
- function ref(p){return {path:p,collection:k=>({doc:id=>ref(p+'/'+k+'/'+id)}),async get(){reads.push(p);return {exists:!!store[p],data:()=>store[p]};}};}
- const db={collection:k=>({doc:id=>ref(k+'/'+id)}),batch(){const ops=[];return {set:(r,d)=>ops.push([r.path,d]),async commit(){if(__familia.deny)throw Error('Conexão indisponível');ops.forEach(([p,d])=>store[p]=d);}};}};
+ function ref(p){return {path:p,collection:k=>({doc:id=>ref(p+'/'+k+'/'+id)}),async get(){reads.push(p);if(__familia.readDeny&&p.startsWith('rascunhosFamilia/'))throw Error('Leitura indisponível');return {exists:!!store[p],data:()=>store[p]};}};}
+ const db={collection:k=>({doc:id=>ref(k+'/'+id)}),async runTransaction(fn){const ops=[];const tx={get:r=>r.get(),set:(r,d)=>ops.push([r.path,d]),delete:r=>ops.push([r.path,null])};await fn(tx);if(__familia.deny)throw Error('Conexão indisponível');ops.forEach(([p,d])=>{if(d===null)delete store[p];else store[p]=d;});if(__familia.ackLost)throw Error('Confirmação perdida');},batch(){const ops=[];return {set:(r,d)=>ops.push([r.path,d]),delete:r=>ops.push([r.path,null]),async commit(){if(__familia.deny)throw Error('Conexão indisponível');ops.forEach(([p,d])=>{if(d===null)delete store[p];else store[p]=d;});}};}};
  window.firebase={apps:[],initializeApp:()=>({}),firestore:()=>db};firebase.firestore.FieldValue={serverTimestamp:()=>({segundos:1})};
 }
 (async()=>{let server,browser;try{
@@ -19,7 +19,7 @@ function mock(){
  await capture();await page.getByLabel('Seu nome',{exact:true}).fill('Responsável (exemplo)');await page.getByLabel('Vínculo com o estudante',{exact:false}).fill('Mãe, pai ou responsável');await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Começar',exact:true}).click();
  let count=0;const seen=[];
  while(await page.getByRole('button',{name:'Continuar',exact:true}).count()){
-  assert.ok(await page.locator('fieldset').count()<=5);await capture();
+  assert.ok(await page.locator('fieldset').count()<=5);assert.equal((await page.locator('#familiaConteudo').textContent()).includes('Precisar de acessibilidade'),false);await capture();
   for(const f of await page.locator('fieldset').all()){const id=await f.getAttribute('data-item');seen.push(id);assert.deepEqual(await f.locator('input[type=radio]').evaluateAll(es=>es.map(e=>e.value)),['sim','nao','parcial','nao_sabe']);await f.locator('input[value=sim]').check();await f.locator('input[value=nao]').check();assert.equal(await f.locator('input[value=sim]').isChecked(),false);await f.locator('input[value=nao_sabe]').check();assert.equal(await f.locator('input[value=nao_sabe]').isChecked(),true);await f.locator('input[value=parcial]').check();}
   if(count===0){await page.locator('fieldset').first().getByRole('button',{name:'Limpar resposta'}).click();assert.equal(await page.locator('fieldset').first().locator('input:checked').count(),0);await page.locator('fieldset').first().locator('input[value=sim]').check();await page.locator('fieldset').first().locator('summary').click();await page.locator('#nota-oralidade_0').fill('Observação fictícia para teste.');}
   await page.getByRole('button',{name:'Continuar',exact:true}).click();if(++count>40)throw Error('Navegação sem fim');
