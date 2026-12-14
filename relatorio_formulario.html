@@ -682,7 +682,7 @@ function renderStudentGrid(){
     const escola=(s.identificacao?.escolaRegular||'').toLowerCase();
     return nome.includes(q)||escola.includes(q);
   });
-  VersoesAnuais.base2026({antes:grid,auth,db,colecoes:async()=>[db.collection(COLLECTION)],atualizar:async()=>{const owner=auth.currentUser?.uid,snap=await db.collection(COLLECTION).where('professorUid','==',owner).get({source:'server'});if(auth.currentUser?.uid!==owner)return;allStudents=snap.docs.map(d=>({...d.data(),id:d.id}));renderStudentGrid();}});
+  if(!VersoesAnuais.base2026({antes:grid,auth,db,colecoes:async()=>[db.collection(COLLECTION)],atualizar:async()=>{const owner=auth.currentUser?.uid,snap=await db.collection(COLLECTION).where('professorUid','==',owner).get({source:'server'});if(auth.currentUser?.uid!==owner)return;allStudents=snap.docs.map(d=>({...d.data(),id:d.id}));renderStudentGrid();}}))return;
   grid.innerHTML='';
   empty.style.display=list.length?'none':'block';
   VersoesAnuais.paraLista(list,allStudents).forEach(s=>{

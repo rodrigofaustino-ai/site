@@ -459,7 +459,7 @@
 
   function lista() {
     const q=$('search-input').value.toLocaleLowerCase('pt-BR'),root=$('student-grid');root.replaceChildren();
-    VersoesAnuais.base2026({antes:root,auth,db,colecoes:async uid=>{const snap=await db.collection('alunos').where('professorUid','==',uid).get({source:'server'});return snap.docs.map(d=>db.collection('alunos').doc(d.id).collection('pei'));},atualizar:carregarLista});
+    if(!VersoesAnuais.base2026({antes:root,auth,db,colecoes:async uid=>{const snap=await db.collection('alunos').where('professorUid','==',uid).get({source:'server'});return snap.docs.map(d=>db.collection('alunos').doc(d.id).collection('pei'));},atualizar:carregarLista}))return;
     AlunosSerie.montar($('student-grid').parentElement,'filtro-pei-salvos',lista,'todos');$('student-grid').before($('filtro-pei-salvos'));
     for(const student of AlunosSerie.aplicar(alunos,'filtro-pei-salvos').filter(p=>(p.nome+' '+(p.escola||'')).toLocaleLowerCase('pt-BR').includes(q)&&p.peiLista?.existe)){
       const saved=student.peiLista?.existe,card=el('article');card.className='student-card';card.dataset.alunoId=student.id;card.append(el('h2',student.nome||'Aluno sem nome'),el('p',(student.escola||'Escola não informada')+' · '+(student.turma||'Turma não informada')));
