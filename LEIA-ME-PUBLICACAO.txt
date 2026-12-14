@@ -1,7 +1,7 @@
 ETAPA 112 — CORREÇÃO DA ATUALIZAÇÃO PARA 2026
-Corrige a comparação que podia indicar que todos os documentos haviam mudado durante a atualização, mesmo sem alteração real. A rotina preserva os conteúdos relidos dentro da transação e continua bloqueando mudanças de ano ou de vínculo. O resultado mostra um resumo; pendências ficam em uma lista recolhida, com os nomes dos alunos.
+Corrige a comparação que podia indicar que todos os documentos haviam mudado durante a atualização, mesmo sem alteração real. A rotina preserva os conteúdos relidos dentro da transação e continua bloqueando mudanças de ano ou de vínculo. O ajuste dos documentos existentes para 2026 é feito automaticamente ao carregar a lista. Não exibe botão de correção, relatórios técnicos ou códigos de documentos. O seletor de ano permanece disponível.
 
-Após publicar, recarregue com Ctrl+Shift+R e clique novamente em Atualizar documentos existentes para 2026 na lista de cada formulário. É seguro repetir: os documentos já processados e os novos continuam preservados. Não exige novas regras Firebase.
+Após publicar, recarregue com Ctrl+Shift+R e abra a lista de cada formulário. Aguarde o carregamento: os documentos antigos passam a constar como 2026 automaticamente. Documentos já processados e novos documentos continuam preservados. Estas orientações substituem o procedimento manual da etapa 111. Não exige novas regras Firebase.
 
 ETAPA 111 — EXCLUSÃO POR ANO, BASE 2026 E ANO OBRIGATÓRIO
 Após publicar no Netlify, recarregue com Ctrl+Shift+R. Na lista de cada formulário (PAEE, PEI, Diagnóstica e Relatório), clique em Atualizar documentos existentes para 2026 para corrigir os registros daquela conta. O botão considera documentos existentes até 14/12/2026 13:58:30 UTC e preserva os novos criados depois. Conteúdos distintos são mantidos em arquivos separados, mesmo quando ambos passam a ser de 2026. O pacote não altera os dados da nuvem antes de usar esse botão.
