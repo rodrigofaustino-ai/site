@@ -32,8 +32,8 @@
    box.replaceChildren();if(!convite){box.append(n('p','Nenhum convite atual.'));return;}
    const ativo=convite.ativa&&convite.expiraEm?.toDate?.().getTime()>Date.now();
    box.append(n('p',(ativo?'Convite ativo':'Convite desativado ou expirado')+' · '+(convite.periodo||'Modelo anterior')+' · validade: '+data(convite.expiraEm)));
-   if(ativo&&convite.versao===2){const url=new URL('questionario-familia.html',location.href);url.hash=new URLSearchParams({token:ponteiro.token}).toString();const l=n('label','Link exclusivo para esta família'),input=n('input');input.readOnly=true;input.className='familia-link';input.value=url.href;input.setAttribute('aria-label','Link do questionário');box.append(l,input,botao('Copiar link',async()=>{try{await navigator.clipboard.writeText(input.value);if(valido())aviso.textContent='Link copiado. Envie somente à família deste estudante.';}catch{input.select();aviso.textContent='Selecione e copie o link com Ctrl+C.';}}));}
-   if(convite.versao===1)box.append(n('p','O convite anterior utiliza o modelo antigo. Gere um novo para as perguntas revisadas. As respostas antigas continuam disponíveis para consulta.'));
+   if(ativo&&[2,3].includes(convite.versao)){const url=new URL('questionario-familia.html',location.href);url.hash=new URLSearchParams({token:ponteiro.token}).toString();const l=n('label','Link exclusivo para esta família'),input=n('input');input.readOnly=true;input.className='familia-link';input.value=url.href;input.setAttribute('aria-label','Link do questionário');box.append(l,input,botao('Copiar link',async()=>{try{await navigator.clipboard.writeText(input.value);if(valido())aviso.textContent='Link copiado. Envie somente à família deste estudante.';}catch{input.select();aviso.textContent='Selecione e copie o link com Ctrl+C.';}}));}
+   if(convite.versao!==3)box.append(n('p','O convite anterior utiliza o modelo antigo. Gere um novo para as perguntas revisadas. As respostas antigas continuam disponíveis para consulta.'));
   }
   async function gerar(){
    const per=periodo.value.trim();if(!per){aviso.textContent='Informe o período de referência.';return;}
@@ -43,7 +43,7 @@
     const velho=p.exists?p.data():null;if(velho?.token)await tx.get(c.db.collection('convitesFamilia').doc(velho.token));
     if(!valido()||!aluno.exists||aluno.data().professorUid!==c.uid||aluno.data().arquivado===true)throw new Error('O cadastro mudou ou foi arquivado. Reabra o aluno.');
     if(velho?.token)tx.update(c.db.collection('convitesFamilia').doc(velho.token),{ativa:false});
-    tx.set(c.db.collection('convitesFamilia').doc(token),{professorUid:c.uid,alunoId:c.aluno.id,apelido:(aluno.data().nome||'Estudante').split(/\s+/)[0].slice(0,80),versao:2,periodo:per,ativa:true,criadoEm,expiraEm});
+    tx.set(c.db.collection('convitesFamilia').doc(token),{professorUid:c.uid,alunoId:c.aluno.id,apelido:(aluno.data().nome||'Estudante').split(/\s+/)[0].slice(0,80),versao:3,periodo:per,ativa:true,criadoEm,expiraEm});
     tx.set(c.db.collection('questionariosFamilia').doc(c.aluno.id),{professorUid:c.uid,alunoId:c.aluno.id,token,ativa:true,criadoEm,expiraEm});
    });if(!valido())return;await carregar();if(valido())aviso.textContent='Link criado. Copie e envie à família.';
   }
@@ -56,9 +56,10 @@
    lista.replaceChildren(n('h3','Respostas recebidas'));const snapshots=await Promise.all(['respostasFamilia','respostasFamiliaCompletas'].map(nome=>c.db.collection(nome).where('professorUid','==',c.uid).get({source:'server'})));if(!valido())return;
    const docs=[];for(const snap of snapshots)snap.forEach(d=>{const r=d.data();if(r.alunoId===c.aluno.id&&r.professorUid===c.uid)docs.push({token:d.id,...r});});docs.sort((a,b)=>(b.enviadoEm?.toMillis?.()||0)-(a.enviadoEm?.toMillis?.()||0));
    if(!docs.length){lista.append(n('p','Nenhuma resposta recebida para este estudante.'));return;}
-   for(const r of docs){const details=n('details');details.append(n('summary',data(r.enviadoEm)+' · '+r.responsavel+' · '+(r.versao===2?'Modelo completo':'Modelo anterior')));details.append(n('p','Vínculo: '+r.vinculo));
+   for(const r of docs){const details=n('details');details.append(n('summary',data(r.enviadoEm)+' · '+r.responsavel+' · '+(r.versao===3?'Modelo Sim / Não / Às vezes (parcial)':r.versao===2?'Modelo completo anterior':'Modelo anterior')));details.append(n('p','Vínculo: '+r.vinculo));
     if(r.contexto)details.append(n('p','Contexto: '+r.contexto));
-    if(r.versao===2){
+    if([2,3].includes(r.versao)){
+     const M=QuestionarioFamiliaModelos.obter(r.versao);
      const areas=await c.db.collection('respostasFamiliaCompletas').doc(r.token).collection('areas').get({source:'server'});if(!valido())return;r.respostas={};r.observacoesPerguntas={};areas.forEach(d=>{Object.assign(r.respostas,d.data().respostas||{});Object.assign(r.observacoesPerguntas,d.data().observacoesPerguntas||{});});
      const ci=await c.db.collection('convitesFamilia').doc(r.token).get({source:'server'});if(!valido())return;if(ci.exists)details.append(n('p','Referência: '+(ci.data().periodo||'Não informada')));
      for(const area of M.areas){const grupo=n('details');grupo.append(n('summary',area.titulo));for(const q of area.itens){const item=n('div');item.className='familia-resposta-item';item.append(n('strong',q.pergunta));const tec=n('p','Diagnóstica: '+q.item);tec.className='familia-tecnico';item.append(tec,n('p',M.rotulo(q,r.respostas?.[q.id])||'Não informado'));if(r.observacoesPerguntas?.[q.id]){const texto=n('p',r.observacoesPerguntas[q.id]);texto.className='familia-relato';item.append(texto);}grupo.append(item);}details.append(grupo);}

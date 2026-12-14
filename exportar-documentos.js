@@ -101,10 +101,10 @@
   const match=/^(v[12]):([A-Za-z0-9_-]{43})$/.exec(item.escolha);if(!match)throw Error('questionário inválido');
   const versao=match[1]==='v2'?2:1,token=match[2],ref=c.config.db.collection(versao===2?'respostasFamiliaCompletas':'respostasFamilia').doc(token);
   const doc=await ref.get({source:'server'});if(!vigente(c)||!doc.exists||doc.metadata?.fromCache)throw Error('não encontrado');const r=doc.data();
-  if(r.professorUid!==c.config.uid||r.alunoId!==item.aluno.id||r.versao!==versao)throw Error('vínculo mudou');
+  if(r.professorUid!==c.config.uid||r.alunoId!==item.aluno.id||(versao===1?r.versao!==1:![2,3].includes(r.versao)))throw Error('vínculo mudou');
   if(versao===2){const areas=await ref.collection('areas').get({source:'server'});if(!vigente(c)||areas.metadata?.fromCache)throw Error('acesso');
-   const esperadas=window.QuestionarioFamiliaModelo.areas,nomes=new Set(areas.docs.map(d=>d.id));if(nomes.size!==esperadas.length||esperadas.some(a=>!nomes.has(a.key)))throw Error('questionário incompleto');
-   r.respostas={};r.observacoesPerguntas={};for(const a of areas.docs){const ar=a.data(),modelo=esperadas.find(x=>x.key===a.id);if(modelo.itens.some(q=>!Object.hasOwn(ar.respostas||{},q.id)))throw Error('questionário incompleto');Object.assign(r.respostas,ar.respostas||{});Object.assign(r.observacoesPerguntas,ar.observacoesPerguntas||{});}if(window.QuestionarioFamiliaModelo.validar(r))throw Error('questionário inválido');
+   const modelo=window.QuestionarioFamiliaModelos.obter(r.versao),esperadas=modelo.areas,nomes=new Set(areas.docs.map(d=>d.id));if(nomes.size!==esperadas.length||esperadas.some(a=>!nomes.has(a.key)))throw Error('questionário incompleto');
+   r.respostas={};r.observacoesPerguntas={};for(const a of areas.docs){const ar=a.data(),modelo=esperadas.find(x=>x.key===a.id);if(modelo.itens.some(q=>!Object.hasOwn(ar.respostas||{},q.id)))throw Error('questionário incompleto');Object.assign(r.respostas,ar.respostas||{});Object.assign(r.observacoesPerguntas,ar.observacoesPerguntas||{});}if(modelo.validar(r))throw Error('questionário inválido');
   }
   const convite=await c.config.db.collection('convitesFamilia').doc(token).get({source:'server'});if(!vigente(c)||!convite.exists||convite.metadata?.fromCache||convite.data().professorUid!==c.config.uid||convite.data().alunoId!==item.aluno.id)throw Error('acesso');
   const {enviadoEm,...resposta}=r;

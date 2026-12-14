@@ -6,7 +6,7 @@ const {doc,collection,query,where,getDoc,getDocs,setDoc,updateDoc,writeBatch,ser
 const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../questionario-familia-modelo.js'),'utf8'),ctx);const M=ctx.window.QuestionarioFamiliaModelo;
 (async()=>{
  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8087');
- const env=await initializeTestEnvironment({projectId:'demo-colaboracao',firestore:{host:'127.0.0.1',port:8087,rules:fs.readFileSync(path.join(__dirname,'../producao/salamulti.rules'),'utf8')}});let checks=0;
+ const env=await initializeTestEnvironment({projectId:'demo-colaboracao',firestore:{host:'127.0.0.1',port:8087,rules:fs.readFileSync(path.join(__dirname,process.env.SRM_FAMILIA_RULES||'../producao/salamulti.rules'),'utf8')}});let checks=0;
  const yes=async p=>{await assertSucceeds(p);checks++;},no=async p=>{await assertFails(p);checks++;};
  try{
   await env.clearFirestore();const a=env.authenticatedContext('a',{email:'a@example.test'}).firestore(),b=env.authenticatedContext('b',{email:'b@example.test'}).firestore(),anon=env.unauthenticatedContext().firestore();
