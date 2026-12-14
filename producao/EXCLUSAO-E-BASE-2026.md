@@ -15,3 +15,8 @@ O usuário autorizou corrigir para 2026 todos os documentos existentes, incluind
 ## Verificação e publicação
 
 Testes em memória, navegador e Firestore emulado verificam propriedade, preservação de conteúdo, exclusão de um ano, PEI atual/vínculo anual, repetição da atualização, proteção dos novos documentos e criação posterior de 2027. Não há alteração de regras além das permissões de versões anuais que já são usadas pelo site. A publicação no Netlify e o uso dos botões de atualização ainda são necessários para aplicar a melhoria e corrigir os registros reais.
+
+
+## Correção da comparação de conteúdo
+
+A atualização não compara mais o JSON inteiro entre a consulta e a leitura transacional. A ordem dos campos pode diferir sem representar uma edição. A rotina usa o conteúdo mais recente lido na transação e valida separadamente proprietário, ano e vínculo. Uma alteração recente apenas no texto é preservada; alteração de ano ou de vínculo impede a operação naquele documento. O resumo de resultados apresenta pendências em uma seção recolhida, sem despejar identificadores internos na tela. Os testes reproduzem a ordem diferente dos mesmos campos, a alteração recente de texto e a mudança real de ano.

@@ -39,14 +39,14 @@ async function definirBase2026({db,colecoes,uid,vigente}){
     const ref=colecao.doc(doc.id),fresh=await tx.get(ref),target=destino===doc.id?null:await tx.get(colecao.doc(destino));
     if(!vigente())throw Error('A sessão mudou.');if(!fresh.exists)return;const atual=fresh.data();
     if(atual.professorUid!==uid||!existenteBase2026(atual)&&!movidos.has(atual.documentoAnualId))return;
-    if(JSON.stringify(atual)!==JSON.stringify(d))throw Error('O documento mudou durante a atualização. Reabra a lista e tente novamente.');
+    if(M.ano(atual.anoDocumento)!==M.ano(d.anoDocumento)||M.familia({...atual,id:doc.id})!==M.familia({...d,id:doc.id})||(atual.alunoId||null)!==(d.alunoId||null))throw Error('O ano ou o vínculo do documento mudou. Atualize a lista e tente novamente.');
     if(target?.exists)throw Error('Já existe uma cópia de 2026 com este identificador; nenhum conteúdo foi substituído.');
     const data=existenteBase2026(atual)?{...atual,anoDocumento:2026,anoBase2026:{anoAnterior:M.ano(atual.anoDocumento),idAnterior:doc.id,definidoEm:firebase.firestore.FieldValue.serverTimestamp()}}:{...atual};
     if(destino!==doc.id){data.familiaDocumento=M.familia({...d,id:doc.id});if(Object.hasOwn(data,'id'))data.id=destino;}
     if(movidos.has(data.documentoAnualId))data.documentoAnualId=movidos.get(data.documentoAnualId);
     tx.set(colecao.doc(destino),data);if(destino!==doc.id)tx.delete(ref);return true;
    });if(alterou){if(destino!==doc.id)movidos.set(doc.id,destino);resultado.alterados++;}else resultado.ignorados++;}
-   catch(e){resultado.ocorrencias.push(doc.id+': '+e.message);}
+   catch(e){resultado.ocorrencias.push((d.identificacao?.nome||d.peiFormulario?.identificacao?.nome||'Documento')+' ('+M.rotulo(d)+'): '+e.message);}
   }
  }
  return resultado;
