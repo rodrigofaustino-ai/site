@@ -212,7 +212,7 @@
 <script src="exportacao.js"></script>
 <script src="alunos-serie.js"></script><script src="filtros-formularios.js"></script><link rel="stylesheet" href="alunos-navegacao.css">
 <script src="checklist-exportacao.js"></script>
-<script src="versoes-anuais-modelo.js"></script><script src="versoes-anuais-servico.js"></script><link rel="stylesheet" href="versoes-anuais.css"><script src="versoes-anuais.js"></script><script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
+<script src="versoes-anuais-modelo.js"></script><script src="versoes-anuais-servico.js"></script><link rel="stylesheet" href="versoes-anuais.css?v=111"><script src="versoes-anuais.js?v=111"></script><script src="vinculo-aluno.js"></script><script src="cadastro-diario-modelo.js"></script><script src="cadastro-diario.js"></script><link rel="stylesheet" href="cadastro-diario.css">
 <link rel="stylesheet" href="questionario-familia.css">
 <script src="questionario-familia-modelo.js"></script>
 <script src="questionario-familia-modelo-v3.js?v=109"></script>
@@ -716,7 +716,7 @@ function renderStudentGrid(){
   });
   grid.innerHTML='';
   empty.style.display=list.length?'none':'block';
-  VersoesAnuais.agrupar(list).forEach(s=>{
+  VersoesAnuais.paraLista(list,allStudents).forEach(s=>{
     const id=s.identificacao||{};
     // contar respostas preenchidas
     const resps=s.respostas||{};
@@ -745,6 +745,7 @@ function renderStudentGrid(){
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
         </button>
       </div>`;
+    VersoesAnuais.cartao(card,s,allStudents,renderStudentGrid);
     grid.appendChild(card);
   });
 }

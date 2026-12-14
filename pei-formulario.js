@@ -72,6 +72,7 @@
     $('form-sections').querySelectorAll('input,textarea,.pei-ai button,.pei-metas button,.pei-assinatura-controls button,.assinaturas-adicionais button').forEach(field=>field.disabled=value||field.dataset.loading==='true');
     $('pei-history-list').querySelectorAll('button').forEach(button=>button.disabled=value);
     $('student-grid').querySelectorAll('button').forEach(button=>button.disabled=value);
+    $('student-grid').querySelectorAll('.versoes-anuais-cartao select').forEach(select=>{select.disabled=value;const del=select.closest('.student-card').querySelector('[data-pei-excluir]');if(del)del.disabled=value||select.value!=='atual';});
     $('peiNovo').disabled=value;$('search-input').disabled=value;$('peiListaAtualizar').disabled=value;
   }
   function adicionarMetasAoPei(wrap,input) {
@@ -228,7 +229,7 @@
       if(grupo.id==='sec-sign'){const extras=el('div');body.append(extras);const original=estado,token=generation,id=alunoId,owner=user?.uid;AssinaturasAdicionais.montar({container:extras,auth,obter:()=>original.assinaturas.adicionais,gravar:a=>original.assinaturas.adicionais=a,vigente:()=>estado===original&&generation===token&&alunoId===id&&user?.uid===owner,bloqueado:()=>busy,aoAlterar:()=>{dirty=true;$('save-note').textContent='Alterações ainda não salvas.';},abrir:vigente=>BibliotecaAssinaturas.abrir({db,auth,uid:owner,vigente})});}
     }
   }
-  async function abrir(id) {
+  async function abrir(id,documentoId=null) {
     if(!user)return;
     if(dirty&&!window.confirm('Há alterações não salvas. Deseja sair deste PEI?'))return;
     const token=++generation, owner=user.uid;
@@ -236,10 +237,11 @@
     try{
       if(!id||/[\/\u0000-\u001f]/.test(id)||id.length>1500)throw new Error('Abra o PEI pela aba do aluno no Diário.');
       const ref=db.collection('alunos').doc(id);
-      const [student,documento]=await Promise.all([ref.get(),ref.collection('pei').doc('atual').get()]);
+      const [student,documento]=await Promise.all([ref.get(),ref.collection('pei').doc(documentoId||'atual').get()]);
       if(token!==generation||user?.uid!==owner)return;
       if(!student.exists||student.data().professorUid!==owner)throw new Error('Aluno não encontrado para esta conta.');
-      let data=documento.exists?documento.data():null,fallbackId='atual';
+      let data=documento.exists?documento.data():null,fallbackId=documentoId||'atual';
+      if(documentoId&&!data)throw Error('O documento escolhido não foi encontrado. Atualize a lista.');
       if(!data){const versions=await ref.collection('pei').get({source:'server'});if(token!==generation||user?.uid!==owner)return;const latest=versions.docs.filter(d=>Number.isInteger(d.data().anoDocumento)&&!d.id.startsWith('versao-')&&d.id!=='atual').sort((a,b)=>b.data().anoDocumento-a.data().anoDocumento)[0];if(latest){data=latest.data();fallbackId=latest.id;}}
       if(data?.peiFormulario && data.peiFormulario.schemaVersion!==1)throw new Error('Este PEI usa uma versão de formulário diferente. Nenhuma alteração foi feita.');
       alunoId=id;perfil=student.data();atual=data;documentoAberto=data?.documentoAnualId||fallbackId;base=assinatura(data);
@@ -406,8 +408,8 @@
     finally{if(contextoValido()&&request===historyGeneration)$('btn-history').disabled=busy;}
   }
   function contextoLista(owner,token){return generation===token&&user?.uid===owner&&auth.currentUser?.uid===owner&&!$('pei-list').hidden;}
-  async function lerPeiSalvo(id,owner,vigente){
-    const [student,saved]=await Promise.all([db.collection('alunos').doc(id).get({source:'server'}),db.collection('alunos').doc(id).collection('pei').doc('atual').get({source:'server'})]);
+  async function lerPeiSalvo(id,owner,vigente,documentoId='atual'){
+    const [student,saved]=await Promise.all([db.collection('alunos').doc(id).get({source:'server'}),db.collection('alunos').doc(id).collection('pei').doc(documentoId).get({source:'server'})]);
     if(!vigente())throw new Error('A sessão mudou.');
     if(!student.exists||student.metadata?.fromCache||student.data().professorUid!==owner)throw new Error('Este aluno não está mais vinculado à sua conta.');
     if(!saved.exists||saved.metadata?.fromCache)throw new Error('O PEI atual não foi encontrado no servidor. Atualize a lista.');
@@ -428,13 +430,13 @@
       const timer=setTimeout(()=>end(new Error('A geração demorou demais. Tente novamente.')),60000);addEventListener('message',receive);document.body.append(frame);
     });
   }
-  async function exportarLista(student,format){
+  async function exportarLista(student,format,documentoId='atual'){
     if(busy||!user||$('pei-list').hidden)return;
     if(!await DataEmissao.solicitar()||busy||!user||$('pei-list').hidden)return;
     const owner=user.uid,token=generation,vigente=()=>contextoLista(owner,token);
     setBusy(true);erro();$('pei-list-status').textContent='Gerando '+format.toUpperCase()+' do PEI salvo…';
     try{
-      const data=await lerPeiSalvo(student.id,owner,vigente);
+      const data=await lerPeiSalvo(student.id,owner,vigente,documentoId);
       if(data.peiFormulario&&data.peiFormulario.schemaVersion!==1)throw new Error('Este PEI usa outra versão de formulário. Abra o documento para conferir.');
       const blob=await gerarArquivoLista(data,format,vigente);if(!vigente())return;
       const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='PEI_'+(student.nome||'Aluno').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,100)+'.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -469,15 +471,16 @@
       const saved=student.peiLista?.existe,card=el('article');card.className='student-card';card.dataset.alunoId=student.id;card.append(el('h2',student.nome||'Aluno sem nome'),el('p',(student.escola||'Escola não informada')+' · '+(student.turma||'Turma não informada')));
       card.append(el('p',saved?(student.peiLista.data.peiFormulario?'PEI do formulário salvo':'PEI importado salvo'):'Sem PEI atual salvo'));
       const rawDate=student.peiLista?.data?.peiData;const date=rawDate?new Date(rawDate):null;if(date&&!Number.isNaN(date.getTime())){const stamp=el('p','Atualizado em '+date.toLocaleString('pt-BR'));stamp.className='pei-card-date';card.append(stamp);}
+      let selecionado=student.peiLista.id||'atual';const labelAno=el('label','Ano do documento'),seletorAno=el('select');labelAno.className='versoes-anuais-cartao';seletorAno.setAttribute('aria-label','Ano do documento de '+student.nome);for(const d of student.peiDocs||[])seletorAno.append(new Option(VersoesAnuaisModelo.rotulo(d.data),d.id));seletorAno.value=selecionado;labelAno.append(seletorAno);card.append(labelAno);
       const actions=el('div');actions.className='pei-list-actions';
-      const button=el('button','Editar');button.title=saved?'Editar PEI':'Preencher um novo PEI';button.type='button';button.className='btn';button.dataset.peiEditar=student.id;button.disabled=busy;button.addEventListener('click',()=>{if(!busy)abrir(student.id);});actions.append(button);
+      const button=el('button','Editar');button.title=saved?'Editar PEI':'Preencher um novo PEI';button.type='button';button.className='btn';button.dataset.peiEditar=student.id;button.disabled=busy;button.addEventListener('click',()=>{if(!busy)abrir(student.id,selecionado);});actions.append(button);
       if(saved){
         const menu=el('details'),summary=el('summary','▤');menu.className='pei-export-menu';summary.setAttribute('aria-label','Exportar PEI de '+(student.nome||'Aluno'));summary.title='Exportar PEI';menu.append(summary);const options=el('div');options.className='pei-export-options';menu.append(options);actions.append(menu);
-        for(const format of ['docx','odt']){const exp=el('button','Exportar '+format.toUpperCase());exp.type='button';exp.className='btn secondary';exp.disabled=busy;exp.dataset.peiExportar=format;exp.addEventListener('click',()=>exportarLista(student,format));options.append(exp);}
+        for(const format of ['docx','odt']){const exp=el('button','Exportar '+format.toUpperCase());exp.type='button';exp.className='btn secondary';exp.disabled=busy;exp.dataset.peiExportar=format;exp.addEventListener('click',()=>exportarLista(student,format,selecionado));options.append(exp);}
         const del=el('button','🗑');del.title='Excluir PEI';del.setAttribute('aria-label','Excluir PEI de '+(student.nome||'Aluno'));del.type='button';del.className='btn pei-list-delete';del.disabled=busy;del.dataset.peiExcluir=student.id;del.addEventListener('click',()=>excluirPeiAtual(student));actions.append(del);
       }
       if(student.arquivado===true)card.append(el('p','Cadastro arquivado no Diário'));
-      card.append(actions);root.append(card);
+      seletorAno.onchange=()=>{selecionado=seletorAno.value;const del=card.querySelector('[data-pei-excluir]');if(del)del.disabled=busy||selecionado!=='atual';};card.append(actions);const delAno=card.querySelector('[data-pei-excluir]');if(delAno)delAno.disabled=busy||selecionado!=='atual';root.append(card);
     }
     if(!root.children.length)root.append(el('p','Nenhum PEI salvo encontrado. Para iniciar um documento ou consultar versões anteriores, use Novo PEI / Consultar histórico.'));
   }
@@ -488,7 +491,7 @@
     const snapshot=await db.collection('alunos').where('professorUid','==',owner).get({source:'server'});
     if(token!==generation||request!==listGeneration||auth.currentUser?.uid!==owner)return;
     if(snapshot.metadata?.fromCache)throw new Error('Não foi possível confirmar os alunos no servidor.');
-    const items=await Promise.all(snapshot.docs.map(async doc=>{const student=doc.data();if(student.professorUid!==owner)throw new Error('Aluno de outra conta.');const saved=await db.collection('alunos').doc(doc.id).collection('pei').doc('atual').get({source:'server'});if(saved.metadata?.fromCache)throw new Error('Não foi possível confirmar os PEIs salvos.');return {...student,id:doc.id,peiLista:{existe:saved.exists,data:saved.exists?saved.data():null}};}));
+    const items=await Promise.all(snapshot.docs.map(async doc=>{const student=doc.data();if(student.professorUid!==owner)throw new Error('Aluno de outra conta.');const snap=await db.collection('alunos').doc(doc.id).collection('pei').get({source:'server'});if(snap.metadata?.fromCache)throw new Error('Não foi possível confirmar os PEIs salvos.');const docs=snap.docs.filter(d=>!d.id.startsWith('versao-')).map(d=>({id:d.id,data:d.data()})),atual=docs.find(d=>d.id==='atual');const peiDocs=docs.filter(d=>d.id!=='atual'&&VersoesAnuaisModelo.ano(d.data.anoDocumento)).sort((a,b)=>b.data.anoDocumento-a.data.anoDocumento);if(atual){const espelho=peiDocs.findIndex(d=>d.id===atual.data.documentoAnualId);if(espelho>=0)peiDocs[espelho]=atual;else peiDocs.unshift(atual);}const saved=atual||peiDocs[0];return {...student,id:doc.id,peiDocs,peiLista:{existe:!!saved,id:saved?.id,data:saved?.data||null}};}));
     if(token!==generation||request!==listGeneration||auth.currentUser?.uid!==owner)return;
     alunos=items.sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));lista();
     }catch(error){if(token===generation&&request===listGeneration){$('student-grid').textContent='Não foi possível consultar os PEIs salvos.';$('pei-list-status').textContent='Confira a conexão e use Atualizar lista.';}throw error;}

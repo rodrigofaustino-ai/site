@@ -523,9 +523,9 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
 <script src="proximo-passo.js"></script>
 <link rel="stylesheet" href="exportar-documentos.css">
 <script src="exportacao-lote-modelo.js"></script>
-<script src="transferencia-aluno.js?v=109"></script><script src="exportar-documentos.js?v=109"></script>
+<script src="transferencia-aluno.js?v=109"></script><script src="exportar-documentos.js?v=111"></script>
 <link rel="stylesheet" href="historico-atendimentos.css">
-<script src="historico-atendimentos.js"></script>
+<script src="historico-atendimentos.js?v=111"></script>
 <script src="firebase-producao.js"></script>
 <link rel="stylesheet" href="colaboracao.css">
 <script src="assinaturas-documentos.js"></script>
@@ -1038,13 +1038,14 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
       </div>
       <div id="historicoFiltros" class="historico-filtros" hidden>
         <div class="historico-campos">
+          <label>Ano do histórico<select id="historicoAno"><option value="">Todos os anos</option></select></label>
           <label>Buscar no relato, profissional ou meta<input id="historicoBusca" type="search"></label>
           <label>Data inicial<input id="historicoInicio" type="date"></label>
           <label>Data final<input id="historicoFim" type="date"></label>
           <label>Vínculo com metas<select id="historicoMetas"><option value="">Todos</option><option value="com">Com metas</option><option value="sem">Sem metas</option></select></label>
         </div>
         <div class="historico-acoes"><p id="historicoResultado" role="status" aria-live="polite"></p><button type="button" id="historicoLimpar">Limpar filtros</button></div>
-        <p style="font-size:13px;color:var(--muted)">Filtros apenas para consulta nesta tela. A exportação mantém seu próprio conteúdo.</p>
+        <p style="font-size:13px;color:var(--muted)">O ano escolhido também será usado ao exportar o histórico. Busca, datas e vínculo com metas filtram apenas esta tela.</p>
       </div>
       <div class="entries-list" id="entriesList"></div>
     </div>
@@ -4091,7 +4092,8 @@ async function exportPDF(){
   if(!uid||!id||auth.currentUser?.uid!==uid){showToast('Salve o cadastro e abra a ficha do aluno antes de exportar.');return;}
   const vigente=()=>professorUid===uid&&auth.currentUser?.uid===uid&&currentStudentId===id&&currentProfile===profile&&turnoAtual===turno&&perfilLoadVersion===version;
   if(!await DataEmissao.solicitar()||!vigente())return;
-  const assinatura={professor:val('pdfProfessor'),cargo:val('pdfCargo'),local:val('pdfLocal'),faltas:val('pdfFaltas'),assinaturaImagem:assinaturaHistorico,assinaturasAdicionais:AssinaturasAdicionais.normalizar(assinaturasHistoricoAdicionais)};
+  const anoHistorico=val('historicoAno')||'todos';
+  const assinatura={anoHistorico,professor:val('pdfProfessor'),cargo:val('pdfCargo'),local:val('pdfLocal'),faltas:anoHistorico===String(new Date().getFullYear())?val('pdfFaltas'):anoHistorico==='todos'?null:HistoricoAtendimentosFrequencia.faltasDoAluno(profile,anoHistorico+'-12-31'),assinaturaImagem:assinaturaHistorico,assinaturasAdicionais:AssinaturasAdicionais.normalizar(assinaturasHistoricoAdicionais)};
   button.disabled=true;
   try{
     const registros=await HistoricoAtendimentosFrequencia.carregar({db,uid,alunoId:id,vigente});if(!vigente())return;
@@ -4103,8 +4105,8 @@ async function exportPDF(){
 }
 
 </script>
-<script src="historico-atendimentos-frequencia.js"></script>
-<script src="historico-atendimentos-documento.js"></script><script src="biblioteca-assinaturas.js"></script><script src="assinaturas-campos.js"></script><script src="assinaturas-adicionais.js"></script><link rel="stylesheet" href="biblioteca-assinaturas.css">
+<script src="historico-atendimentos-frequencia.js?v=111"></script>
+<script src="historico-atendimentos-documento.js?v=111"></script><script src="biblioteca-assinaturas.js"></script><script src="assinaturas-campos.js"></script><script src="assinaturas-adicionais.js"></script><link rel="stylesheet" href="biblioteca-assinaturas.css">
 <link rel="stylesheet" href="documentos-modelos.css"><link rel="stylesheet" href="termos-online.css"><script src="frequencia-anual.js"></script><script src="termos-online-dados.js"></script><link rel="stylesheet" href="folha-timbrada.css?v=108"><script src="folha-timbrada.js"></script><script src="termos-online-modelo.js"></script><script src="termos-online-documento.js"></script><script src="termos-online-salvar.js"></script><script src="termos-online.js?v=108"></script><script src="documentos-modelos.js"></script><link rel="stylesheet" href="cgm-alunos.css"><script src="cgm-alunos-modelo.js"></script><link rel="stylesheet" href="alertas-frequencia.css"><link rel="stylesheet" href="formatacao-providencia.css"><script src="formatacao-providencia.js"></script><script src="alertas-frequencia-modelo.js"></script><script src="alertas-frequencia-dados.js"></script><script src="alertas-frequencia-servico.js"></script><script src="alertas-frequencia-documento.js"></script><script src="alertas-frequencia.js"></script>
 <script src="planos-aula.js"></script>
 <script src="recursos-didaticos.js"></script>

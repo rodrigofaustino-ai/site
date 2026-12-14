@@ -14,8 +14,8 @@ function relato(e,complementos){let t=e.text||'';if(!complementos)return t;
  if(Array.isArray(e.metaIds)&&e.metaIds.length)t+='\n\nMetas vinculadas no registro:\n'+e.metaIds.map(id=>(Array.isArray(e.metaVinculos)?e.metaVinculos.find(m=>m?.id===id)?.objetivo:null)||'Meta vinculada sem descrição salva no registro').join('\n');return t;
 }
 async function gerar(dados){if(!dados?.aluno||!Array.isArray(dados.registros))throw Error('Histórico inválido.');
-const periodo=HistoricoAtendimentosFrequencia.preparar(dados.registros,dados.dataReferencia);
-const faltas=HistoricoAtendimentosFrequencia.faltasManuais(Object.hasOwn(dados,'faltas')?dados.faltas:HistoricoAtendimentosFrequencia.faltasDoAluno(dados.aluno,dados.dataReferencia));
+const periodo=HistoricoAtendimentosFrequencia.preparar(dados.registros,dados.dataReferencia,dados.anoHistorico);
+const faltas=HistoricoAtendimentosFrequencia.faltasManuais(Object.hasOwn(dados,'faltas')?dados.faltas:(periodo.ano?HistoricoAtendimentosFrequencia.faltasDoAluno(dados.aluno,String(periodo.ano)+'-12-31'):null));
   const {
     Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
     WidthType, AlignmentType, BorderStyle, ShadingType, TableLayoutType,
