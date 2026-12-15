@@ -30,3 +30,7 @@ body.manual-imprimindo #manualImpressao{display:block!important;max-width:none;p
 .manual-imprimindo .manual-figura figcaption{font-size:9pt;line-height:1.4;margin-top:4pt}
 @page{size:A4;margin:14mm}
 }
+
+.manual-guia-ia{padding:18px 22px;margin:16px 0;border:1px solid #b9d7ca;border-radius:12px;background:#eff7f3}.manual-guia-ia h2,.manual-guia-ia h3{margin:0 0 8px}.manual-guia-ia>div{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.manual-guia-ia a{display:inline-block;padding:10px 14px;border:1px solid #176e5d;border-radius:8px;color:#176e5d;background:white;font-weight:600;text-decoration:underline;overflow-wrap:anywhere}.manual-guia-ia a:first-child{background:#176e5d;color:white}.manual-guia-ia a:focus-visible{outline:3px solid #936300;outline-offset:3px}@media(max-width:480px){.manual-guia-ia{padding:16px}.manual-guia-ia a{width:100%;box-sizing:border-box;text-align:center}}
+
+@media print{.manual-guia-ia a{background:white!important;color:black!important;border-color:#bbb}}

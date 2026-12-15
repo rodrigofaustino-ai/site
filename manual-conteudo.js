@@ -2900,3 +2900,23 @@ window.ManualUsoConteudo.perguntas.push({id:'turmas-fixas',categoria:'Turmas',ca
 window.ManualUsoConteudo.perguntas.push({id:'pacote-transferencia',categoria:'Exportação e transferência',capitulo:'exportar',pergunta:'Como reunir os documentos do aluno para uma transferência de escola?',resposta:'Abra Exportar Documentos e marque Pacote de transferência do aluno. Escolha DOCX ou ODT e um aluno. Conecte a conta dos formulários e confira os totais. Confirme individualmente os documentos antigos sem vínculo que pertencem ao aluno. Clique em Gerar pacote de transferência ZIP. Extraia o ZIP e abra INDICE.html: ali estão os relatórios, todos os anos dos formulários, imagens e PDFs salvos. O cadastro original permanece no sistema. O pacote é para consulta pela escola de destino e não importa o aluno automaticamente em outra conta. Somente dados salvos entram; rascunhos em outras abas não são incluídos. Confira as ocorrências no índice.'});
 
 window.ManualUsoConteudo.perguntas.push({id:'folha-timbrada-imagens-tabelas',categoria:'Documentos online',capitulo:'termos',pergunta:'Posso escrever na folha timbrada e incluir imagens ou tabelas?',resposta:'Em Doc. Modelos, abra Preencher documentos online e escolha Folha Timbrada. Preencha o título e escreva no editor. Use Inserir imagem para escolher um arquivo e clique na imagem para usar Imagem menor, Imagem maior ou Remover imagem. Use Inserir tabela, informe linhas e colunas e clique nas células para escrever. Para remover uma tabela, clique em uma célula e depois em Remover tabela. Confira as páginas à direita. Você pode exportar Word ou PDF sem aluno, ou selecionar um aluno e salvar o documento na ficha. O Word é editável; sua paginação pode variar. O PDF e as cópias arquivadas seguem a prévia.'});
+
+// Guia ilustrado de conexão individual da IA, disponível dentro do manual.
+window.ManualUsoConteudo.capitulos.push({
+ id:'conectar-ia',grupo:'Ferramentas de apoio',titulo:'Como conectar à IA com sua própria conta',
+ resumo:'Passo a passo com telas para conectar o Puter ao Diário e aos formulários usando sua própria conta institucional de Cambé.',
+ antes:['Salve o texto que estiver preenchendo.','Tenha seu próprio e-mail institucional e a senha dessa conta.'],
+ passos:[
+  'Abra Melhorar texto com IA e clique em Conectar IA.',
+  'Se aparecer Create Free Account, escolha Sign up with Google. Se já tiver conta do Puter, use a opção de entrar na conta existente.',
+  'Na tela Escolha uma conta, selecione sua própria conta institucional. Se ela não estiver na lista, clique em Usar outra conta.',
+  'Digite seu e-mail institucional de Cambé, clique em Avançar e conclua o acesso com a senha dessa mesma conta na tela do Google.',
+  'Volte ao Diário ou formulário. Se a autorização ainda não tiver terminado, clique novamente em Conectar IA.',
+  'Se aparecer Sign in with Puter, confira o e-mail e escolha a conta somente se ela for sua. Para outra conta, use Add Another Account.',
+  'Depois da confirmação IA conectada, clique em Gerar sugestão e aguarde a resposta.',
+  'Confira a redação antes de Aplicar sugestão. Salve o formulário ou clique em Salvar no histórico para registrar o atendimento.'
+ ],
+ confira:['As contas das capturas são exemplos; não escolha uma conta de outra pessoa.','Reconectar não repõe saldo ou cota do Puter. Se aparecer Low Balance, você pode continuar escrevendo e salvando sem IA.'],
+ pdf:'manual/conectar-ia.pdf',relacionados:['ia','problemas']
+});
+window.ManualUsoConteudo.perguntas.push({id:'manual-conexao-ia-pdf',categoria:'IA e ferramentas de texto',capitulo:'conectar-ia',pergunta:'Onde encontro o manual com imagens para conectar à IA?',resposta:'Na aba Manual e dúvidas, abra Como conectar à IA. Use Abrir manual ilustrado (PDF) para consultar as oito telas em outra aba, ou Baixar manual da IA (PDF) para guardar o arquivo. O guia orienta entrar com sua própria conta institucional de Cambé. As contas mostradas nas capturas são exemplos.'});
