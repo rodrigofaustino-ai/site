@@ -649,10 +649,12 @@ hr.sep{border:none;border-top:2px dashed rgba(0,0,0,.06);margin:.2rem 0;}
       <button class="tab-btn" id="tabBtnModelos" onclick="switchTab('modelos')">📁 Doc. Modelos</button>
       <button class="tab-btn" id="btnExportarDocumentos" aria-haspopup="dialog" aria-controls="exportarDocumentosDialog" onclick="abrirExportacaoDocumentos()">📤 Exportar Documentos</button>
       <button class="tab-btn" id="tabBtnChecklist" onclick="switchTab('checklist')">✓ Check-list</button>
+      <button type="button" class="tab-btn" id="tabBtnProfessores" hidden onclick="switchTab('professores')">👩‍🏫 Professores</button>
       <button class="tab-btn" id="tabBtnManual" onclick="switchTab('manual')">📖 Manual e dúvidas</button>
     </nav>
 
     <div class="tab-panel" id="tabChecklist"><section id="checklistDocumentos" class="card"></section></div>
+    <div class="tab-panel" id="tabProfessores"><section class="card"><div class="professores-topo"><h2>Professores</h2><span>Agenda privada do Rodrigo</span><button type="button" id="professoresRecarregar">Recarregar lista</button></div><p>Consulte os e-mails e preencha os nomes para facilitar o atendimento aos professores.</p><form id="professoresForm"><label>E-mail<input id="professoresEmail" type="email" maxlength="254" required autocomplete="off"></label><label>Nome do professor<input id="professoresNome" maxlength="150" autocomplete="off"></label><div class="professores-acoes"><button id="professoresSalvar" type="submit">Adicionar professor</button><button id="professoresCancelar" type="button">Limpar edição</button></div></form><details><summary>Importar lista de e-mails</summary><p>Cole os e-mails copiados do Firebase, mesmo com datas e códigos entre eles. Os contatos existentes e seus nomes serão preservados.</p><label>Lista de e-mails<textarea id="professoresImportacao" rows="6" maxlength="150000"></textarea></label><button type="button" id="professoresImportar">Importar e-mails</button></details><p id="professoresStatus" role="status" aria-live="polite"></p><label>Buscar por nome ou e-mail<input id="professoresBusca" type="search"></label><p id="professoresContagem"></p><div id="professoresLista"></div></section></div>
     <div class="tab-panel" id="tabManual"><section id="manualUso" class="manual-uso" aria-label="Manual de uso e Perguntas frequentes"></section></div>
     <div class="tab-panel" id="tabModelos"><section class="card"><div class="section-head">📁 Doc. Modelos</div><p class="modelos-intro">Modelos compartilhados de relatórios, termos e outros documentos. Cadastre um arquivo para a equipe baixar e preencher.</p><button type="button" id="modelosPreencherOnline" onclick="TermosOnline.abrir()">Preencher documentos online</button><button type="button" id="modelosFolhaTimbrada" onclick="TermosOnline.abrir('folha-timbrada')">Folha Timbrada — preencher online</button><p class="modelos-intro">Use a Folha Timbrada para escrever textos, inserir imagens e criar tabelas. Esse modelo já está disponível no site, sem precisar enviar um arquivo à biblioteca.</p><form id="modelosForm"><label>Título do modelo<input id="modeloTitulo" maxlength="120" required placeholder="Ex.: Termo de desistência"></label><label>Descrição (opcional)<textarea id="modeloDescricao" maxlength="1000" placeholder="Informe quando e como utilizar o modelo."></textarea></label><label>Arquivo DOCX ou PDF — até 10 MB<input id="modeloArquivo" type="file" accept=".docx,.pdf" required></label><button type="submit">Enviar modelo</button><button type="button" id="modeloCancelarPendente" hidden>Descartar envio pendente</button></form><div class="modelos-filtros"><label>Buscar modelos<input id="modelosBusca" type="search" placeholder="Título, descrição ou autor"></label><button type="button" id="modelosAtualizar">Atualizar lista</button></div><p id="modelosStatus" role="status" aria-live="polite"></p><div id="modelosLista"></div></section></div>
     <div class="tab-panel" id="tabEstatisticas"><section id="estatisticasRaiz" class="card" aria-label="Estatísticas do meu trabalho"></section></div>
@@ -1376,7 +1378,8 @@ function abrirEstatisticas(){
 }
 function switchTab(name){
   if(name==='turmas'&&!window.Turmas?.permitido())return;
-  ['alunos','grade','frequencia','turmas','paee','pei','relatorio','diagnostica','planner','notas','planos','recursos','estatisticas','modelos','checklist','manual'].forEach(t=>{
+  if(name==='professores'&&!window.Professores?.permitido())return;
+  ['alunos','grade','frequencia','turmas','paee','pei','relatorio','diagnostica','planner','notas','planos','recursos','estatisticas','modelos','checklist','professores','manual'].forEach(t=>{
     const botao=$('tabBtn'+t.charAt(0).toUpperCase()+t.slice(1));
     botao.classList.toggle('active',t===name);
     if(t===name)botao.setAttribute('aria-current','true');else botao.removeAttribute('aria-current');
@@ -1390,6 +1393,7 @@ function switchTab(name){
   if(name==='grade') renderGrade();
   if(name==='frequencia') renderFrequencia();
   if(name==='turmas') window.Turmas.abrir();
+  if(name==='professores') window.Professores.abrir();
   if(name==='paee') renderPaeeList();
   if(name==='relatorio') renderRelatorioList();
   if(name==='diagnostica') renderDiagnosticaList();
@@ -4117,6 +4121,7 @@ async function exportPDF(){
 <script src="chat-presenca.js"></script>
 <script src="comunicados-imagens.js"></script>
 <script src="comunicados-equipe.js?v=114"></script>
+<link rel="stylesheet" href="professores.css?v=115"><script src="professores.js?v=115"></script>
 <link rel="stylesheet" href="turmas.css"><script src="turmas.js"></script>
 <script src="ia-conexao.js"></script><script src="ia-campos-modelo.js"></script>
 <script src="ia-campos.js"></script>

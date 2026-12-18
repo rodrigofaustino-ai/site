@@ -1,0 +1,27 @@
+// Acrescentar dentro de match /databases/{database}/documents do Firestore salamulti.
+// Preserve todas as regras existentes. Esta agenda é exclusiva da conta abaixo.
+match /agendaProfessores/{emailId} {
+  function donoAgenda() {
+    return request.auth != null
+      && request.auth.uid == 'xF20nknLCsZxk0giHFso8NqV8KH3'
+      && request.auth.token.email == 'rodrigofaustino@gmail.com';
+  }
+  function contatoValido() {
+    let d = request.resource.data;
+    return d.keys().hasAll(['email','nome','versao','criadoEm','atualizadoEm'])
+      && d.keys().hasOnly(['email','nome','versao','criadoEm','atualizadoEm'])
+      && d.email is string && d.email.size() > 3 && d.email.size() <= 254
+      && d.email == emailId && d.email == d.email.lower()
+      && d.email.matches('[^ /@]+@[^ /@]+[.][^ /@]+')
+      && d.nome is string && d.nome.size() <= 150
+      && d.versao is int && d.versao > 0 && d.versao <= 1000000
+      && d.criadoEm is timestamp && d.atualizadoEm == request.time;
+  }
+  allow read, delete: if donoAgenda();
+  allow create: if donoAgenda() && contatoValido()
+    && request.resource.data.versao == 1 && request.resource.data.criadoEm == request.time;
+  allow update: if donoAgenda() && contatoValido()
+    && request.resource.data.email == resource.data.email
+    && request.resource.data.criadoEm == resource.data.criadoEm
+    && request.resource.data.versao == resource.data.versao + 1;
+}
